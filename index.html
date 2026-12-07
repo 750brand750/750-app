@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff6a00" />
+  <title>750 — App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #0b0b0b;
+      color: #ffffff;
+      padding: 20px 16px 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .brand-750 {
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #ffffff;
+      line-height: 1;
+      text-shadow:
+        0 0 8px #ff6a00,
+        0 0 18px #ff6a00,
+        0 0 32px rgba(255, 106, 0, 0.8);
+      user-select: none;
+    }
+
+    .brand-bar {
+      width: 100px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: #ff6a00;
+      box-shadow: 0 0 12px #ff6a00;
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background-color: #161616;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid #27272a;
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 14px;
+      font-weight: 700;
+      background: transparent;
+      color: #d4d4d8;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background-color: #ff6a00;
+      color: #ffffff;
+    }
+
+    .card {
+      background-color: #ffffff;
+      color: #0b0b0b;
+      border: 2px solid #ff6a00;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #0b0b0b;
+    }
+
+    .card-sub {
+      font-size: 14px;
+      color: #52525b;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .feed-item {
+      border: 1.5px solid #e4e4e7;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background-color: #fafafa;
+    }
+
+    .feed-item-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0b0b0b;
+      margin-bottom: 4px;
+    }
+
+    .feed-item-desc {
+      font-size: 13px;
+      color: #52525b;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      border: 1.5px solid #0b0b0b;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background-color: #ffffff;
+      color: #0b0b0b;
+      cursor: pointer;
+    }
+
+    .btn-small.liked {
+      background-color: #ff6a00;
+      border-color: #ff6a00;
+      color: #ffffff;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #0b0b0b;
+    }
+
+    .text-input {
+      width: 100%;
+      border: 1.5px solid #3f3f46;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 15px;
+      color: #0b0b0b;
+      background-color: #ffffff;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: #ff6a00;
+    }
+
+    .btn-bhagwa {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      background-color: #ff6a00;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #15803d;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-750" aria-label="750">750</div>
+      <div class="brand-bar"></div>
+    </header>
+
+    <nav class="nav-tabs" aria-label="मुख्य सेक्शन">
+      <button class="tab-btn active" data-tab="homeTab" type="button">होम</button>
+      <button class="tab-btn" data-tab="exploreTab" type="button">एक्सप्लोर</button>
+      <button class="tab-btn" data-tab="profileTab" type="button">प्रोफ़ाइल</button>
+    </nav>
+
+    <section id="homeTab" class="tab-panel active">
+      <div class="card">
+        <h1 class="card-title">750 में आपका स्वागत है</h1>
+        <p class="card-sub">बिना लॉगिन के सीधे ऐप इस्तेमाल करें। पसंद आने पर लाइक या सेव करें।</p>
+
+        <div class="feed-item">
+          <div class="feed-item-title">आज का खास अपडेट #1</div>
+          <div class="feed-item-desc">यहाँ आप अपने नए फीचर्स, पोस्ट या ऑफ़र दिखा सकते हैं।</div>
+          <div class="action-row">
+            <button class="btn-small like-btn" type="button">👍 लाइक (<span class="count">0</span>)</button>
+            <button class="btn-small save-btn" type="button">🔖 सेव करें</button>
+          </div>
+        </div>
+
+        <div class="feed-item">
+          <div class="feed-item-title">आज का खास अपडेट #2</div>
+          <div class="feed-item-desc">यूज़र बिना किसी रुकावट के कंटेंट देख और इस्तेमाल कर सकेंगे।</div>
+          <div class="action-row">
+            <button class="btn-small like-btn" type="button">👍 लाइक (<span class="count">0</span>)</button>
+            <button class="btn-small save-btn" type="button">🔖 सेव करें</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="exploreTab" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title">एक्सप्लोर</h2>
+        <p class="card-sub">यहाँ आप ऐप के बाकी सेक्शन या कैटेगरी जोड़ सकते हैं।</p>
+        <div class="feed-item">
+          <div class="feed-item-title">750 कम्युनिटी और टूल्स</div>
+          <div class="feed-item-desc">आगे चलकर यहाँ और कार्ड्स या फीचर्स जोड़े जा सकते हैं।</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="profileTab" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title">प्रोफ़ाइल विवरण</h2>
+        <p class="card-sub">नाम और ईमेल भरकर सेव करें (ज़रूरत पड़ने पर बाद में लॉगिन भी जोड़ सकते हैं)।</p>
+
+        <div class="form-group">
+          <label class="form-label" for="profileName">आपका नाम</label>
+          <input id="profileName" class="text-input" type="text" placeholder="नाम लिखें" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="profileEmail">ईमेल आईडी</label>
+          <input id="profileEmail" class="text-input" type="email" placeholder="example@gmail.com" />
+        </div>
+
+        <button id="saveProfileBtn" class="btn-bhagwa" type="button">प्रोफ़ाइल सेव करें</button>
+        <p id="profileStatus" class="status-text"></p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabBtns.forEach((b) => b.classList.remove("active"));
+        tabPanels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".like-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const countEl = btn.querySelector(".count");
+        const isLiked = btn.classList.toggle("liked");
+        const current = parseInt(countEl.textContent, 10) || 0;
+        countEl.textContent = isLiked ? current + 1 : Math.max(0, current - 1);
+      });
+    });
+
+    document.querySelectorAll(".save-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const saved = btn.classList.toggle("liked");
+        btn.textContent = saved ? "✓ सेव हो गया" : "🔖 सेव करें";
+      });
+    });
+
+    const profileName = document.getElementById("profileName");
+    const profileEmail = document.getElementById("profileEmail");
+    const saveProfileBtn = document.getElementById("saveProfileBtn");
+    const profileStatus = document.getElementById("profileStatus");
+
+    const savedData = JSON.parse(localStorage.getItem("sevenfifty_profile") || "{}");
+    if (savedData.name) profileName.value = savedData.name;
+    if (savedData.email) profileEmail.value = savedData.email;
+
+    saveProfileBtn.addEventListener("click", () => {
+      localStorage.setItem(
+        "sevenfifty_profile",
+        JSON.stringify({
+          name: profileName.value.trim(),
+          email: profileEmail.value.trim()
+        })
+      );
+      profileStatus.textContent = "प्रोफ़ाइल जानकारी सेव हो गई।";
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
