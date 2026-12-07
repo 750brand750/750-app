@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff6a00" />
+  <title>750</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-screen">
+    <div class="logo-area">
+      <div class="glow-logo-750" aria-label="750">750</div>
+      <div class="logo-underline"></div>
+    </div>
+
+    <section class="auth-card" aria-label="750 Login">
+      <h1 class="auth-heading">लॉगिन करें</h1>
+      <p class="auth-subtext">फुल नेम, मोबाइल OTP और पासवर्ड या Google से लॉगिन करते ही होम पेज खुलेगा।</p>
+
+      <form id="loginForm" novalidate>
+        <div class="input-group">
+          <label class="input-label" for="fullNameInput">आपका फुल नेम</label>
+          <input
+            id="fullNameInput"
+            class="field-input"
+            type="text"
+            placeholder="पूरा नाम लिखें"
+            autocomplete="name"
+          />
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="mobileInput">मोबाइल नंबर</label>
+          <div class="phone-box">
+            <span class="prefix">+91</span>
+            <input
+              id="mobileInput"
+              class="phone-field"
+              type="tel"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10 अंकों का नंबर"
+              autocomplete="tel-national"
+            />
+          </div>
+          <button id="sendOtpBtn" class="secondary-saffron-btn" type="button">OTP भेजें</button>
+        </div>
+
+        <div id="otpBox" class="otp-box hidden">
+          <label class="input-label" for="otpCodeInput">OTP कोड डालें</label>
+          <div class="otp-row">
+            <input
+              id="otpCodeInput"
+              class="field-input otp-field"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="6-अंक OTP"
+              autocomplete="one-time-code"
+            />
+            <button id="verifyOtpBtn" class="verify-btn" type="button">OTP जांचें</button>
+          </div>
+          <p id="otpHintText" class="otp-hint"></p>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="passwordInput">पासवर्ड (Password)</label>
+          <input
+            id="passwordInput"
+            class="field-input"
+            type="password"
+            placeholder="कम से कम 6 अक्षर का पासवर्ड"
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button id="submitLoginBtn" class="primary-saffron-btn" type="submit">लॉगिन करें</button>
+      </form>
+
+      <div class="or-divider"><span>या</span></div>
+
+      <button id="googleLoginBtn" class="google-btn" type="button">
+        <span class="g-badge">G</span>
+        <span>Google से जारी रखें</span>
+      </button>
+
+      <p id="authFeedback" class="feedback-text" role="status"></p>
+    </section>
+  </div>
+
+  <!-- HOME APP SCREEN -->
+  <div id="homeAppScreen" class="home-app-screen hidden">
+    <header class="home-top-bar">
+      <div class="home-brand-750" aria-label="750">750</div>
+      <button id="homeCornerMsgBtn" class="corner-msg-btn" type="button" title="Messages" aria-label="Messages">
+        ✉️
+      </button>
+    </header>
+
+    <main class="home-main">
+      <div class="story-social-row">
+        <div id="homeStoryList" class="home-story-list"></div>
+        <div class="social-apps-strip" aria-label="Social and App Links">
+          <a class="social-app-chip" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">YouTube</a>
+          <a class="social-app-chip" href="https://www.instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a class="social-app-chip" href="https://www.facebook.com" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a class="social-app-chip" href="https://www.whatsapp.com" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        </div>
+      </div>
+
+      <div id="quickUploadPanel" class="quick-upload-panel hidden">
+        <div class="panel-title">नई फ़ोटो अपलोड करें</div>
+        <input id="feedPhotoInput" type="file" accept="image/*" class="file-input-dark" />
+        <input id="feedCaptionInput" type="text" placeholder="फ़ोटो के बारे में लिखें..." class="dark-input" />
+        <button id="publishFeedPhotoBtn" class="primary-saffron-btn" type="button">फ़ीड में डालें</button>
+      </div>
+
+      <div id="instaFeedList" class="insta-feed-list"></div>
+    </main>
+
+    <nav class="glow-bottom-nav" aria-label="Bottom Navigation">
+      <button id="navHomeBtn" class="glow-nav-btn active" type="button" title="Home" aria-label="Home">🏠</button>
+      <button id="navSearchBtn" class="glow-nav-btn" type="button" title="Search" aria-label="Search">🔍</button>
+      <button id="navPlusBtn" class="glow-nav-btn" type="button" title="Upload Photo" aria-label="Upload Photo">➕</button>
+      <button id="navGamesBtn" class="glow-nav-btn" type="button" title="Games" aria-label="Games">🎮</button>
+      <button id="navProfileBtn" class="glow-nav-btn" type="button" title="Profile" aria-label="Profile">👤</button>
+    </nav>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
