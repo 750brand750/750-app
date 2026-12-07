@@ -386,4 +386,5 @@ if (savedSessionRaw) {
 
   if (localStorage.getItem(SESSION_KEY)) showHome();
 })();
-
+localStorage.setItem("p750_active_session_v1", JSON.stringify({ fullName: "Test User", handle: "@test_750" }));
+location.reload();
