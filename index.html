@@ -3,15 +3,309 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>750 App</title>
+  <meta name="theme-color" content="#ff6a00" />
+  <title>750 — Login</title>
   <link rel="manifest" href="./manifest.json" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #0b0b0b;
+      color: #0b0b0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-wrapper {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* सबसे ऊपर चमकता हुआ 750 */
+    .brand-750 {
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #ffffff;
+      text-align: center;
+      line-height: 1;
+      text-shadow:
+        0 0 8px #ff6a00,
+        0 0 18px #ff6a00,
+        0 0 34px rgba(255, 106, 0, 0.85);
+      user-select: none;
+    }
+
+    .brand-bar {
+      width: 90px;
+      height: 4px;
+      border-radius: 999px;
+      background-color: #ff6a00;
+      box-shadow: 0 0 12px #ff6a00;
+    }
+
+    /* मुख्य सफ़ेद लॉगिन कार्ड */
+    .login-card {
+      width: 100%;
+      background-color: #ffffff;
+      border: 2px solid #ff6a00;
+      border-radius: 18px;
+      padding: 26px 22px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55);
+    }
+
+    .login-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0b0b0b;
+      margin-bottom: 6px;
+    }
+
+    .login-subtitle {
+      font-size: 14px;
+      color: #3f3f46;
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0b0b0b;
+      margin-bottom: 8px;
+    }
+
+    .phone-row {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #0b0b0b;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    .phone-row:focus-within,
+    .input-box:focus {
+      outline: none;
+      border-color: #ff6a00;
+      box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.22);
+    }
+
+    .country-code {
+      background-color: #0b0b0b;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 12px;
+      border-right: 1.5px solid #ff6a00;
+    }
+
+    .phone-input {
+      width: 100%;
+      border: none;
+      padding: 13px 14px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #0b0b0b;
+      background: transparent;
+    }
+
+    .input-box {
+      width: 100%;
+      border: 1.5px solid #0b0b0b;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #0b0b0b;
+      background-color: #ffffff;
+    }
+
+    .btn-bhagwa {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #ff6a00;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .btn-bhagwa:hover {
+      background-color: #e65c00;
+    }
+
+    .btn-bhagwa:active {
+      transform: scale(0.99);
+    }
+
+    .btn-black {
+      width: 100%;
+      border: 1.5px solid #0b0b0b;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b0b0b;
+      background-color: #ffffff;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-black:hover {
+      background-color: #0b0b0b;
+      color: #ffffff;
+    }
+
+    .otp-section {
+      display: none;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px dashed #a1a1aa;
+    }
+
+    .otp-section.active {
+      display: block;
+    }
+
+    .status-msg {
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0b0b0b;
+      min-height: 18px;
+    }
+
+    .status-msg.error {
+      color: #b91c1c;
+    }
+
+    .status-msg.saffron-note {
+      color: #c2410c;
+    }
+  </style>
 </head>
-<body style="font-family: sans-serif; background: #0f172a; color: #ffffff; text-align: center; padding: 40px;">
-  <h1>750 App</h1>
-  <p>PWA सेटअप तैयार हो रहा है।</p>
+<body>
+  <main class="login-wrapper">
+    <div class="brand-750" aria-label="750">750</div>
+    <div class="brand-bar"></div>
+
+    <section class="login-card" aria-label="लॉगिन फॉर्म">
+      <h1 class="login-title">लॉगिन करें</h1>
+      <p class="login-subtitle">अपना 10 अंकों का मोबाइल नंबर डालें और OTP से आगे बढ़ें।</p>
+
+      <div class="form-group">
+        <label class="form-label" for="phoneInput">मोबाइल नंबर</label>
+        <div class="phone-row">
+          <span class="country-code">+91</span>
+          <input
+            id="phoneInput"
+            class="phone-input"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
+            placeholder="9876543210"
+            autocomplete="tel-national"
+          />
+        </div>
+      </div>
+
+      <button id="sendOtpBtn" class="btn-bhagwa" type="button">OTP भेजें</button>
+
+      <div id="otpSection" class="otp-section">
+        <div class="form-group">
+          <label class="form-label" for="otpInput">OTP कोड दर्ज करें</label>
+          <input
+            id="otpInput"
+            class="input-box"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="••••••"
+            autocomplete="one-time-code"
+          />
+        </div>
+
+        <button id="verifyOtpBtn" class="btn-bhagwa" type="button">OTP सत्यापित करें</button>
+        <button id="changeNumberBtn" class="btn-black" type="button">नंबर बदलें</button>
+      </div>
+
+      <p id="statusMsg" class="status-msg" role="status"></p>
+    </section>
+  </main>
 
   <script>
+    const phoneInput = document.getElementById("phoneInput");
+    const sendOtpBtn = document.getElementById("sendOtpBtn");
+    const otpSection = document.getElementById("otpSection");
+    const otpInput = document.getElementById("otpInput");
+    const verifyOtpBtn = document.getElementById("verifyOtpBtn");
+    const changeNumberBtn = document.getElementById("changeNumberBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    phoneInput.addEventListener("input", () => {
+      phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
+    });
+
+    otpInput.addEventListener("input", () => {
+      otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
+    });
+
+    sendOtpBtn.addEventListener("click", () => {
+      const phone = phoneInput.value.trim();
+      if (phone.length !== 10) {
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = "कृपया सही 10 अंकों का मोबाइल नंबर डालें।";
+        return;
+      }
+
+      otpSection.classList.add("active");
+      statusMsg.className = "status-msg saffron-note";
+      statusMsg.textContent = `+91 ${phone} के लिए OTP बॉक्स खुल गया है। (अगले स्टेप में Firebase OTP जुड़ेगा)`;
+      otpInput.focus();
+    });
+
+    verifyOtpBtn.addEventListener("click", () => {
+      const code = otpInput.value.trim();
+      if (code.length < 4) {
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = "कृपया OTP कोड डालें।";
+        return;
+      }
+
+      statusMsg.className = "status-msg saffron-note";
+      statusMsg.textContent = "OTP जांचने के लिए Firebase कनेक्शन अगले स्टेप में जोड़ा जाएगा।";
+    });
+
+    changeNumberBtn.addEventListener("click", () => {
+      otpSection.classList.remove("active");
+      otpInput.value = "";
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "";
+      phoneInput.focus();
+    });
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js");
