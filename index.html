@@ -101,5 +101,44 @@
   </div>
 
   <script src="./app.js"></script>
-</body>
-</html>
+</body> 
+</html> 
+  <!-- HOME APP SCREEN (Opens automatically after login) -->
+  <div id="homeAppScreen" class="home-app-screen hidden">
+    <header class="home-top-bar">
+      <div class="home-brand-750" aria-label="750">750</div>
+      <button id="homeCornerMsgBtn" class="corner-msg-btn" type="button" title="Messages" aria-label="Messages">
+        ✉️
+      </button>
+    </header>
+
+    <main class="home-main">
+      <div class="story-social-row">
+        <div id="homeStoryList" class="home-story-list"></div>
+        <div class="social-apps-strip" aria-label="Social and App Links">
+          <a class="social-app-chip" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">YouTube</a>
+          <a class="social-app-chip" href="https://www.instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a class="social-app-chip" href="https://www.facebook.com" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a class="social-app-chip" href="https://www.whatsapp.com" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        </div>
+      </div>
+
+      <div id="quickUploadPanel" class="quick-upload-panel hidden">
+        <div class="panel-title">नई फ़ोटो अपलोड करें</div>
+        <input id="feedPhotoInput" type="file" accept="image/*" class="file-input-dark" />
+        <input id="feedCaptionInput" type="text" placeholder="फ़ोटो के बारे में लिखें..." class="dark-input" />
+        <button id="publishFeedPhotoBtn" class="primary-saffron-btn" type="button">फ़ीड में डालें</button>
+      </div>
+
+      <div id="instaFeedList" class="insta-feed-list"></div>
+    </main>
+
+    <nav class="glow-bottom-nav" aria-label="Bottom Navigation">
+      <button id="navHomeBtn" class="glow-nav-btn active" type="button" title="Home" aria-label="Home">🏠</button>
+      <button id="navSearchBtn" class="glow-nav-btn" type="button" title="Search" aria-label="Search">🔍</button>
+      <button id="navPlusBtn" class="glow-nav-btn" type="button" title="Upload Photo" aria-label="Upload Photo">➕</button>
+      <button id="navGamesBtn" class="glow-nav-btn" type="button" title="Games" aria-label="Games">🎮</button>
+      <button id="navProfileBtn" class="glow-nav-btn" type="button" title="Profile" aria-label="Profile">👤</button>
+    </nav>
+  </div>
+
