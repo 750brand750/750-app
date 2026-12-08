@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ff6a00" />
+  <title>750 - लॉगिन</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="logo-area">
+      <div class="glow-logo-750" aria-label="750">750</div>
+      <div class="logo-underline"></div>
+    </div>
+
+    <section class="auth-card" aria-label="750 Login">
+      <h1 class="auth-heading">लॉगिन करें</h1>
+      <p class="auth-subtext">फुल नेम, मोबाइल OTP और पासवर्ड या Google से लॉगिन करते ही होम पेज खुलेगा।</p>
+
+      <form id="loginForm" novalidate>
+        <div class="input-group">
+          <label class="input-label" for="fullNameInput">आपका फुल नेम</label>
+          <input
+            id="fullNameInput"
+            class="field-input"
+            type="text"
+            placeholder="पूरा नाम लिखें"
+            autocomplete="name"
+          />
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="mobileInput">मोबाइल नंबर</label>
+          <div class="phone-box">
+            <span class="prefix">+91</span>
+            <input
+              id="mobileInput"
+              class="phone-field"
+              type="tel"
+              inputmode="numeric"
+              maxlength="10"
+              placeholder="10 अंकों का नंबर"
+              autocomplete="tel-national"
+            />
+          </div>
+          <button id="sendOtpBtn" class="secondary-saffron-btn" type="button">OTP भेजें</button>
+        </div>
+
+        <div id="otpBox" class="otp-box hidden">
+          <label class="input-label" for="otpCodeInput">OTP कोड डालें</label>
+          <div class="otp-row">
+            <input
+              id="otpCodeInput"
+              class="field-input otp-field"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="6-अंक OTP"
+              autocomplete="one-time-code"
+            />
+            <button id="verifyOtpBtn" class="verify-btn" type="button">OTP जांचें</button>
+          </div>
+          <p id="otpHintText" class="otp-hint"></p>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="passwordInput">पासवर्ड (Password)</label>
+          <input
+            id="passwordInput"
+            class="field-input"
+            type="password"
+            placeholder="कम से कम 6 अक्षर का पासवर्ड"
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button id="submitLoginBtn" class="primary-saffron-btn" type="submit">लॉगिन करें</button>
+      </form>
+
+      <div class="or-divider"><span>या</span></div>
+
+      <button id="googleLoginBtn" class="google-btn" type="button">
+        <span class="g-badge">G</span>
+        <span>Google से जारी रखें</span>
+      </button>
+
+      <p id="authFeedback" class="feedback-text" role="status"></p>
+    </section>
+  </div>
+
+  <!-- अगला स्टेप: यहाँ होम पेज जुड़ेगा -->
+
+  <script src="./app.js"></script>
+</body>
+</html>
