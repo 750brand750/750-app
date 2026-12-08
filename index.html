@@ -501,10 +501,75 @@
       <button class="gz-nav-btn" data-goto="profile" type="button" aria-label="Profile">👤</button>
     </nav>
   </div>
+    <!-- PROFILE SCREEN (750) -->
+  <div id="profileAppScreen" class="pf-screen hidden">
+    <header class="pf-top-bar">
+      <button id="pfBackHomeBtn" class="pf-back-btn" type="button" aria-label="Back">←</button>
+      <div class="pf-brand-750">750</div>
+      <div class="pf-sub-title">प्रोफ़ाइल</div>
+    </header>
 
+    <main class="pf-main">
+      <section class="pf-user-card">
+        <div class="pf-avatar-wrap">
+          <div id="pfAvatarCircle" class="pf-avatar-circle">7</div>
+          <button id="pfChangePhotoBtn" class="pf-photo-btn" type="button">फ़ोटो बदलें</button>
+          <input id="pfPhotoFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
 
+        <div class="pf-user-details">
+          <div id="pfDisplayName" class="pf-display-name">750 Creator</div>
+          <div id="pfHandleText" class="pf-handle-text">@750</div>
+          <div id="pfBioText" class="pf-bio-text">भगवा • सफ़ेद • ब्लैक • 750 ब्रांड</div>
+        </div>
 
+        <div class="pf-stats-row">
+          <div class="pf-stat-box">
+            <span id="pfPostsCount" class="pf-stat-num">0</span>
+            <span class="pf-stat-lbl">पोस्ट्स</span>
+          </div>
+          <div class="pf-stat-box">
+            <span id="pfFollowingCount" class="pf-stat-num">0</span>
+            <span class="pf-stat-lbl">फ़ॉलोइंग</span>
+          </div>
+          <div class="pf-stat-box">
+            <span id="pfGameBestTotal" class="pf-stat-num">0</span>
+            <span class="pf-stat-lbl">गेम बेस्ट</span>
+          </div>
+        </div>
 
+        <div class="pf-action-row">
+          <button id="pfToggleEditBtn" class="pf-edit-btn" type="button">प्रोफ़ाइल एडिट करें</button>
+          <button id="pfLogoutBtn" class="pf-logout-btn" type="button">लॉगआउट</button>
+        </div>
+      </section>
+
+      <section id="pfEditPanel" class="pf-edit-panel hidden">
+        <div class="pf-edit-heading">प्रोफ़ाइल जानकारी बदलें</div>
+        <input id="pfNameInput" class="pf-input" type="text" maxlength="40" placeholder="आपका नाम लिखें..." />
+        <input id="pfHandleInput" class="pf-input" type="text" maxlength="25" placeholder="हैंडल (जैसे: 750)" />
+        <textarea id="pfBioInput" class="pf-textarea" rows="2" maxlength="120" placeholder="अपना Bio लिखें..."></textarea>
+        <div class="pf-edit-actions">
+          <button id="pfSaveProfileBtn" class="pf-save-btn" type="button">सेव करें</button>
+          <button id="pfCancelEditBtn" class="pf-cancel-btn" type="button">रद्द करें</button>
+        </div>
+      </section>
+
+      <section class="pf-posts-section">
+        <div class="pf-section-title">मेरी अपलोड की गई फ़ोटो</div>
+        <div id="pfMyPostsGrid" class="pf-posts-grid"></div>
+      </section>
+    </main>
+
+    <!-- PERSISTENT BOTTOM NAV BAR -->
+    <nav id="pfPersistentBottomNav" class="pf-bottom-nav" aria-label="Bottom Navigation">
+      <button class="pf-nav-btn" data-goto="home" type="button" aria-label="Home">🏠</button>
+      <button class="pf-nav-btn" data-goto="search" type="button" aria-label="Search">🔍</button>
+      <button class="pf-nav-btn" data-goto="plus" type="button" aria-label="Upload">➕</button>
+      <button class="pf-nav-btn" data-goto="game" type="button" aria-label="Games">🎮</button>
+      <button class="pf-nav-btn active" data-goto="profile" type="button" aria-label="Profile">👤</button>
+    </nav>
+  </div>
 
 
   <script src="./app.js"></script>
