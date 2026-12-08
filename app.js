@@ -1559,6 +1559,871 @@ googleLoginBtn?.addEventListener("click", () => {
   syncStoriesToMessageStrip();
   updatePlusLimitUI();
 })();
+(() => {
+  const gzScreen = document.getElementById("gameZoneScreen");
+  if (!gzScreen) return;
+
+  const hubView = document.getElementById("gzHubView");
+  const stageView = document.getElementById("gzStageView");
+  const subHeaderTitle = document.getElementById("gzSubHeaderTitle");
+  const activeGameLabel = document.getElementById("gzActiveGameLabel");
+  const backHomeBtn = document.getElementById("gzBackHomeBtn");
+  const backToGamesBtn = document.getElementById("gzBackToGamesBtn");
+  const restartGameBtn = document.getElementById("gzRestartGameBtn");
+
+  const snakeStage = document.getElementById("gzSnakeStage");
+  const carromStage = document.getElementById("gzCarromStage");
+  const racerStage = document.getElementById("gzRacerStage");
+
+  let audioCtx = null;
+  let currentGame = null;
+  let snakeTimer = null;
+  let racerRaf = null;
+  let carromRaf = null;
+
+  function playBeep(freq = 520, duration = 0.09, type = "sine") {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  function stopAllGameLoops() {
+    if (snakeTimer) {
+      clearInterval(snakeTimer);
+      snakeTimer = null;
+    }
+    if (racerRaf) {
+      cancelAnimationFrame(racerRaf);
+      racerRaf = null;
+    }
+    if (carromRaf) {
+      cancelAnimationFrame(carromRaf);
+      carromRaf = null;
+    }
+  }
+
+  function openGameZoneScreen() {
+    document.querySelectorAll("body > div, body > section, body > main").forEach((el) => {
+      if (el.id && el.id !== "gameZoneScreen") {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+    gzScreen.classList.remove("hidden");
+    gzScreen.style.display = "flex";
+    showHub();
+    window.scrollTo(0, 0);
+  }
+
+  function routeFromBottomNav(target) {
+    stopAllGameLoops();
+    gzScreen.classList.add("hidden");
+    gzScreen.style.display = "none";
+
+    if (target === "home") {
+      const h = document.getElementById("homeAppScreen");
+      if (h) {
+        h.classList.remove("hidden");
+        h.style.display = "flex";
+      }
+    } else if (target === "search") {
+      document.getElementById("navSearchBtn")?.click();
+    } else if (target === "plus") {
+      document.getElementById("navPlusBtn")?.click();
+    } else if (target === "game") {
+      openGameZoneScreen();
+    } else if (target === "profile") {
+      const p = document.getElementById("profileAppScreen") || document.getElementById("homeAppScreen");
+      if (p) {
+        p.classList.remove("hidden");
+        p.style.display = "flex";
+      }
+    }
+  }
+
+  function showHub() {
+    stopAllGameLoops();
+    currentGame = null;
+    if (hubView) hubView.classList.remove("hidden");
+    if (stageView) stageView.classList.add("hidden");
+    if (subHeaderTitle) subHeaderTitle.textContent = "गेम जोन";
+  }
+
+  function showStage(gameKey) {
+    stopAllGameLoops();
+    currentGame = gameKey;
+    if (hubView) hubView.classList.add("hidden");
+    if (stageView) stageView.classList.remove("hidden");
+
+    [snakeStage, carromStage, racerStage].forEach((s) => s && s.classList.add("hidden"));
+
+    if (gameKey === "snake") {
+      snakeStage?.classList.remove("hidden");
+      if (activeGameLabel) activeGameLabel.textContent = "सांप (Snake)";
+      if (subHeaderTitle) subHeaderTitle.textContent = "सांप";
+      initSnakeGame();
+    } else if (gameKey === "carrom") {
+      carromStage?.classList.remove("hidden");
+      if (activeGameLabel) activeGameLabel.textContent = "कैरम (Carrom)";
+      if (subHeaderTitle) subHeaderTitle.textContent = "कैरम";
+      initCarromGame();
+    } else if (gameKey === "racer") {
+      racerStage?.classList.remove("hidden");
+      if (activeGameLabel) activeGameLabel.textContent = "कार रेस (Car Slide)";
+      if (subHeaderTitle) subHeaderTitle.textContent = "कार रेस";
+      initRacerGame();
+    }
+  }
+
+  /* ---------------- 1. CLASSIC SLOW SNAKE ---------------- */
+  const snakeCanvas = document.getElementById("snakeCanvas");
+  const snakeCtx = snakeCanvas ? snakeCanvas.getContext("2d") : null;
+  const snakeScoreEl = document.getElementById("snakeScoreVal");
+  const snakeBestEl = document.getElementById("snakeBestVal");
+  const snakeEndBox = document.getElementById("snakeEndBox");
+  const snakeEndText = document.getElementById("snakeEndText");
+
+  const gridSize = 20;
+  const cells = 16;
+  let snakeBody = [];
+  let snakeDir = { x: 1, y: 0 };
+  let nextSnakeDir = { x: 1, y: 0 };
+  let foodCell = { x: 10, y: 8 };
+  let snakeScore = 0;
+  let snakeBest = Number(localStorage.getItem("p750_snake_best_v1") || 0);
+
+  function spawnFood() {
+    foodCell = {
+      x: Math.floor(Math.random() * cells),
+      y: Math.floor(Math.random() * cells)
+    };
+    if (snakeBody.some((seg) => seg.x === foodCell.x && seg.y === foodCell.y)) {
+      spawnFood();
+    }
+  }
+
+  function drawSnakeFrame() {
+    if (!snakeCtx) return;
+    snakeCtx.fillStyle = "#0b0b0b";
+    snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+
+    snakeCtx.fillStyle = "#ff6a00";
+    snakeCtx.beginPath();
+    snakeCtx.arc(
+      foodCell.x * gridSize + gridSize / 2,
+      foodCell.y * gridSize + gridSize / 2,
+      gridSize * 0.36,
+      0,
+      Math.PI * 2
+    );
+    snakeCtx.fill();
+
+    snakeBody.forEach((seg, idx) => {
+      snakeCtx.fillStyle = idx === 0 ? "#ff8c1a" : "#ffffff";
+      snakeCtx.fillRect(seg.x * gridSize + 2, seg.y * gridSize + 2, gridSize - 4, gridSize - 4);
+    });
+  }
+
+  function stepSnake() {
+    snakeDir = { ...nextSnakeDir };
+    const head = { x: snakeBody[0].x + snakeDir.x, y: snakeBody[0].y + snakeDir.y };
+
+    if (head.x < 0 || head.x >= cells || head.y < 0 || head.y >= cells) {
+      finishSnake();
+      return;
+    }
+    if (snakeBody.some((seg) => seg.x === head.x && seg.y === head.y)) {
+      finishSnake();
+      return;
+    }
+
+    snakeBody.unshift(head);
+    if (head.x === foodCell.x && head.y === foodCell.y) {
+      snakeScore += 1;
+      playBeep(740, 0.1, "triangle");
+      if (snakeScore > snakeBest) {
+        snakeBest = snakeScore;
+        localStorage.setItem("p750_snake_best_v1", String(snakeBest));
+      }
+      if (snakeScoreEl) snakeScoreEl.textContent = String(snakeScore);
+      if (snakeBestEl) snakeBestEl.textContent = String(snakeBest);
+      spawnFood();
+    } else {
+      snakeBody.pop();
+    }
+    drawSnakeFrame();
+  }
+
+  function finishSnake() {
+    if (snakeTimer) {
+      clearInterval(snakeTimer);
+      snakeTimer = null;
+    }
+    playBeep(170, 0.25, "sawtooth");
+    if (snakeEndText) snakeEndText.textContent = `गेम ओवर! स्कोर: ${snakeScore}`;
+    snakeEndBox?.classList.remove("hidden");
+  }
+
+  function initSnakeGame() {
+    snakeBody = [
+      { x: 5, y: 8 },
+      { x: 4, y: 8 },
+      { x: 3, y: 8 }
+    ];
+    snakeDir = { x: 1, y: 0 };
+    nextSnakeDir = { x: 1, y: 0 };
+    snakeScore = 0;
+    if (snakeScoreEl) snakeScoreEl.textContent = "0";
+    if (snakeBestEl) snakeBestEl.textContent = String(snakeBest);
+    snakeEndBox?.classList.add("hidden");
+    spawnFood();
+    drawSnakeFrame();
+    snakeTimer = setInterval(stepSnake, 210);
+  }
+
+  document.querySelectorAll(".gz-dpad-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const d = btn.dataset.dir;
+      if (d === "UP" && snakeDir.y !== 1) nextSnakeDir = { x: 0, y: -1 };
+      if (d === "DOWN" && snakeDir.y !== -1) nextSnakeDir = { x: 0, y: 1 };
+      if (d === "LEFT" && snakeDir.x !== 1) nextSnakeDir = { x: -1, y: 0 };
+      if (d === "RIGHT" && snakeDir.x !== -1) nextSnakeDir = { x: 1, y: 0 };
+    });
+  });
+
+  /* ---------------- 2. CARROM BOARD ---------------- */
+  const carromCanvas = document.getElementById("carromCanvas");
+  const carromCtx = carromCanvas ? carromCanvas.getContext("2d") : null;
+  const carromModeBotBtn = document.getElementById("carromModeBotBtn");
+  const carromModeFriendBtn = document.getElementById("carromModeFriendBtn");
+  const carromStatusEl = document.getElementById("carromTurnStatus");
+  const carromSlider = document.getElementById("carromStrikerPos");
+  const carromEndBox = document.getElementById("carromEndBox");
+  const carromWinnerText = document.getElementById("carromWinnerText");
+  const carromLoserText = document.getElementById("carromLoserText");
+
+  let carromMode = "bot"; // "bot" | "friend"
+  let carromTurn = "white"; // "white" | "black"
+  let queenPocketedBy = null; // "white" | "black" | null
+  let queenNeedsCover = false;
+  let carromCoins = [];
+  let striker = { x: 160, y: 266, vx: 0, vy: 0, r: 12 };
+  let isPulling = false;
+  let pullStart = { x: 0, y: 0 };
+  let pullCurrent = { x: 0, y: 0 };
+  let carromFinished = false;
+
+  const pockets = [
+    { x: 22, y: 22 },
+    { x: 298, y: 22 },
+    { x: 22, y: 298 },
+    { x: 298, y: 298 }
+  ];
+
+  function resetStrikerForTurn() {
+    striker.vx = 0;
+    striker.vy = 0;
+    const pct = carromSlider ? Number(carromSlider.value) / 100 : 0.5;
+    striker.x = 64 + pct * (320 - 128);
+    striker.y = carromTurn === "white" ? 266 : 54;
+    if (carromSlider) carromSlider.value = String(Math.round(pct * 100));
+    updateCarromStatusText();
+  }
+
+  function updateCarromStatusText() {
+    if (!carromStatusEl || carromFinished) return;
+    const who =
+      carromTurn === "white"
+        ? "आपकी बारी (सफ़ेद)"
+        : carromMode === "bot"
+        ? "रोबोट की बारी (काला)"
+        : "दोस्त की बारी (काला)";
+    const coverNote = queenNeedsCover && queenPocketedBy === carromTurn ? " • रानी कवर करें!" : "";
+    carromStatusEl.textContent = `${who}${coverNote} • दबाकर खींचें व छोड़ें`;
+  }
+
+  function initCarromGame() {
+    carromFinished = false;
+    carromTurn = "white";
+    queenPocketedBy = null;
+    queenNeedsCover = false;
+    carromEndBox?.classList.add("hidden");
+
+    carromCoins = [
+      { type: "queen", x: 160, y: 160, vx: 0, vy: 0, r: 9, active: true },
+      { type: "white", x: 160, y: 138, vx: 0, vy: 0, r: 9, active: true },
+      { type: "white", x: 141, y: 172, vx: 0, vy: 0, r: 9, active: true },
+      { type: "white", x: 179, y: 172, vx: 0, vy: 0, r: 9, active: true },
+      { type: "black", x: 141, y: 148, vx: 0, vy: 0, r: 9, active: true },
+      { type: "black", x: 179, y: 148, vx: 0, vy: 0, r: 9, active: true },
+      { type: "black", x: 160, y: 182, vx: 0, vy: 0, r: 9, active: true }
+    ];
+
+    resetStrikerForTurn();
+    loopCarrom();
+  }
+
+  function shootStriker(vx, vy) {
+    striker.vx = vx;
+    striker.vy = vy;
+    playBeep(360, 0.08, "square");
+  }
+
+  function triggerBotShot() {
+    const target =
+      carromCoins.find((c) => c.active && c.type === "black") ||
+      carromCoins.find((c) => c.active && c.type === "queen") ||
+      carromCoins.find((c) => c.active);
+    if (!target) return;
+    striker.y = 54;
+    striker.x = Math.max(70, Math.min(250, target.x + (Math.random() * 26 - 13)));
+    const dx = target.x - striker.x;
+    const dy = target.y - striker.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const speed = 7.2;
+    shootStriker((dx / len) * speed, (dy / len) * speed);
+  }
+
+  function checkCarromWinCondition() {
+    if (carromFinished) return;
+    const activeWhite = carromCoins.filter((c) => c.active && c.type === "white").length;
+    const activeBlack = carromCoins.filter((c) => c.active && c.type === "black").length;
+    const activeQueen = carromCoins.find((c) => c.active && c.type === "queen");
+
+    if (!activeQueen && queenNeedsCover && queenPocketedBy) {
+      const ownLeft = carromCoins.filter((c) => c.active && c.type === queenPocketedBy).length;
+      if (ownLeft === 0) {
+        queenNeedsCover = false;
+      }
+    }
+
+    if (activeWhite === 0 && !activeQueen) {
+      declareCarromWinner("white");
+    } else if (activeBlack === 0 && !activeQueen) {
+      declareCarromWinner("black");
+    }
+  }
+
+  function declareCarromWinner(winnerColor) {
+    carromFinished = true;
+    playBeep(880, 0.25, "triangle");
+    const winLabel =
+      winnerColor === "white"
+        ? carromMode === "bot"
+          ? "आप (सफ़ेद) जीते!"
+          : "खिलाड़ी 1 (सफ़ेद) जीते!"
+        : carromMode === "bot"
+        ? "रोबोट (काला) जीता!"
+        : "खिलाड़ी 2 (काला) जीते!";
+    const loseLabel =
+      winnerColor === "white"
+        ? carromMode === "bot"
+          ? "रोबोट (काला) हारा"
+          : "खिलाड़ी 2 (काला) हारे"
+        : carromMode === "bot"
+        ? "आप (सफ़ेद) हारे"
+        : "खिलाड़ी 1 (सफ़ेद) हारे";
+
+    if (carromWinnerText) carromWinnerText.textContent = `विजेता: ${winLabel}`;
+    if (carromLoserText) carromLoserText.textContent = loseLabel;
+    carromEndBox?.classList.remove("hidden");
+  }
+
+  function stepCarromPhysics() {
+    const allDisks = [striker, ...carromCoins.filter((c) => c.active)];
+    let anyMoving = false;
+
+    allDisks.forEach((d) => {
+      if (Math.abs(d.vx) > 0.05 || Math.abs(d.vy) > 0.05) {
+        anyMoving = true;
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vx *= 0.975;
+        d.vy *= 0.975;
+      } else {
+        d.vx = 0;
+        d.vy = 0;
+      }
+
+      if (d.x - d.r < 12) {
+        d.x = 12 + d.r;
+        d.vx *= -0.8;
+      }
+      if (d.x + d.r > 308) {
+        d.x = 308 - d.r;
+        d.vx *= -0.8;
+      }
+      if (d.y - d.r < 12) {
+        d.y = 12 + d.r;
+        d.vy *= -0.8;
+      }
+      if (d.y + d.r > 308) {
+        d.y = 308 - d.r;
+        d.vy *= -0.8;
+      }
+    });
+
+    for (let i = 0; i < allDisks.length; i++) {
+      for (let j = i + 1; j < allDisks.length; j++) {
+        const a = allDisks[i];
+        const b = allDisks[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.r + b.r;
+        if (dist > 0 && dist < minDist) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = (minDist - dist) / 2;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const rvx = b.vx - a.vx;
+          const rvy = b.vy - a.vy;
+          const velAlongNormal = rvx * nx + rvy * ny;
+          if (velAlongNormal < 0) {
+            const impulse = -velAlongNormal * 0.88;
+            a.vx -= impulse * nx;
+            a.vy -= impulse * ny;
+            b.vx += impulse * nx;
+            b.vy += impulse * ny;
+            playBeep(440, 0.04, "sine");
+          }
+        }
+      }
+    }
+
+    let pocketedOwnCoinThisTurn = false;
+    carromCoins.forEach((coin) => {
+      if (!coin.active) return;
+      for (const p of pockets) {
+        if (Math.hypot(coin.x - p.x, coin.y - p.y) < 18) {
+          coin.active = false;
+          coin.vx = 0;
+          coin.vy = 0;
+          playBeep(980, 0.14, "triangle");
+
+          if (coin.type === "queen") {
+            queenPocketedBy = carromTurn;
+            queenNeedsCover = true;
+            pocketedOwnCoinThisTurn = true;
+          } else if (coin.type === carromTurn) {
+            pocketedOwnCoinThisTurn = true;
+            if (queenNeedsCover && queenPocketedBy === carromTurn) {
+              queenNeedsCover = false;
+            }
+          }
+          break;
+        }
+      }
+    });
+
+    for (const p of pockets) {
+      if (Math.hypot(striker.x - p.x, striker.y - p.y) < 18) {
+        striker.vx = 0;
+        striker.vy = 0;
+        playBeep(190, 0.15, "sawtooth");
+        if (queenNeedsCover && queenPocketedBy === carromTurn) {
+          const qCoin = carromCoins.find((c) => c.type === "queen");
+          if (qCoin) {
+            qCoin.active = true;
+            qCoin.x = 160;
+            qCoin.y = 160;
+            qCoin.vx = 0;
+            qCoin.vy = 0;
+          }
+          queenNeedsCover = false;
+          queenPocketedBy = null;
+        }
+        carromTurn = carromTurn === "white" ? "black" : "white";
+        resetStrikerForTurn();
+        return;
+      }
+    }
+
+    checkCarromWinCondition();
+
+    if (!anyMoving && (striker.vx !== 0 || striker.vy !== 0 || pocketedOwnCoinThisTurn)) {
+      if (queenNeedsCover && queenPocketedBy === carromTurn && !pocketedOwnCoinThisTurn) {
+        const qCoin = carromCoins.find((c) => c.type === "queen");
+        if (qCoin) {
+          qCoin.active = true;
+          qCoin.x = 160;
+          qCoin.y = 160;
+        }
+        queenNeedsCover = false;
+        queenPocketedBy = null;
+      }
+
+      if (!pocketedOwnCoinThisTurn) {
+        carromTurn = carromTurn === "white" ? "black" : "white";
+      }
+      resetStrikerForTurn();
+
+      if (!carromFinished && carromMode === "bot" && carromTurn === "black") {
+        setTimeout(() => {
+          if (!carromFinished && carromTurn === "black" && currentGame === "carrom") {
+            triggerBotShot();
+          }
+        }, 450);
+      }
+    }
+  }
+
+  function drawCarromBoard() {
+    if (!carromCtx) return;
+    carromCtx.fillStyle = "#f5deb3";
+    carromCtx.fillRect(0, 0, 320, 320);
+
+    carromCtx.strokeStyle = "#5c2d0c";
+    carromCtx.lineWidth = 6;
+    carromCtx.strokeRect(10, 10, 300, 300);
+
+    carromCtx.beginPath();
+    carromCtx.arc(160, 160, 42, 0, Math.PI * 2);
+    carromCtx.strokeStyle = "#b45309";
+    carromCtx.lineWidth = 2;
+    carromCtx.stroke();
+
+    pockets.forEach((p) => {
+      carromCtx.beginPath();
+      carromCtx.arc(p.x, p.y, 15, 0, Math.PI * 2);
+      carromCtx.fillStyle = "#111111";
+      carromCtx.fill();
+    });
+
+    carromCoins.forEach((c) => {
+      if (!c.active) return;
+      carromCtx.beginPath();
+      carromCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+      carromCtx.fillStyle = c.type === "queen" ? "#dc2626" : c.type === "white" ? "#ffffff" : "#18181b";
+      carromCtx.fill();
+      carromCtx.lineWidth = 2;
+      carromCtx.strokeStyle = "#0b0b0b";
+      carromCtx.stroke();
+    });
+
+    carromCtx.beginPath();
+    carromCtx.arc(striker.x, striker.y, striker.r, 0, Math.PI * 2);
+    carromCtx.fillStyle = "#ff6a00";
+    carromCtx.fill();
+    carromCtx.lineWidth = 2;
+    carromCtx.strokeStyle = "#ffffff";
+    carromCtx.stroke();
+
+    if (isPulling) {
+      carromCtx.beginPath();
+      carromCtx.moveTo(striker.x, striker.y);
+      carromCtx.lineTo(
+        striker.x + (pullStart.x - pullCurrent.x),
+        striker.y + (pullStart.y - pullCurrent.y)
+      );
+      carromCtx.strokeStyle = "#ff6a00";
+      carromCtx.lineWidth = 3;
+      carromCtx.stroke();
+    }
+  }
+
+  function loopCarrom() {
+    if (currentGame !== "carrom") return;
+    stepCarromPhysics();
+    drawCarromBoard();
+    carromRaf = requestAnimationFrame(loopCarrom);
+  }
+
+  carromSlider?.addEventListener("input", () => {
+    if (Math.abs(striker.vx) > 0.1 || Math.abs(striker.vy) > 0.1) return;
+    const pct = Number(carromSlider.value) / 100;
+    striker.x = 64 + pct * (320 - 128);
+  });
+
+  function getCanvasCoords(canvas, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function onCarromPointerDown(e) {
+    if (carromFinished) return;
+    if (carromMode === "bot" && carromTurn === "black") return;
+    if (Math.abs(striker.vx) > 0.15 || Math.abs(striker.vy) > 0.15) return;
+    const pt = e.touches ? e.touches[0] : e;
+    const pos = getCanvasCoords(carromCanvas, pt.clientX, pt.clientY);
+    if (Math.hypot(pos.x - striker.x, pos.y - striker.y) <= 28) {
+      isPulling = true;
+      pullStart = pos;
+      pullCurrent = pos;
+    }
+  }
+
+  function onCarromPointerMove(e) {
+    if (!isPulling) return;
+    const pt = e.touches ? e.touches[0] : e;
+    pullCurrent = getCanvasCoords(carromCanvas, pt.clientX, pt.clientY);
+  }
+
+  function onCarromPointerUp() {
+    if (!isPulling) return;
+    isPulling = false;
+    const dx = pullStart.x - pullCurrent.x;
+    const dy = pullStart.y - pullCurrent.y;
+    const power = Math.min(11, Math.hypot(dx, dy) * 0.11);
+    if (power > 1.2) {
+      const angle = Math.atan2(dy, dx);
+      shootStriker(Math.cos(angle) * power, Math.sin(angle) * power);
+    }
+  }
+
+  carromCanvas?.addEventListener("mousedown", onCarromPointerDown);
+  window.addEventListener("mousemove", onCarromPointerMove);
+  window.addEventListener("mouseup", onCarromPointerUp);
+  carromCanvas?.addEventListener("touchstart", onCarromPointerDown, { passive: true });
+  carromCanvas?.addEventListener("touchmove", onCarromPointerMove, { passive: true });
+  carromCanvas?.addEventListener("touchend", onCarromPointerUp);
+
+  carromModeBotBtn?.addEventListener("click", () => {
+    carromMode = "bot";
+    carromModeBotBtn.classList.add("active");
+    carromModeFriendBtn?.classList.remove("active");
+    initCarromGame();
+  });
+
+  carromModeFriendBtn?.addEventListener("click", () => {
+    carromMode = "friend";
+    carromModeFriendBtn.classList.add("active");
+    carromModeBotBtn?.classList.remove("active");
+    initCarromGame();
+  });
+
+  /* ---------------- 3. CAR SLIDE / ROAD RACER ---------------- */
+  const racerCanvas = document.getElementById("racerCanvas");
+  const racerCtx = racerCanvas ? racerCanvas.getContext("2d") : null;
+  const racerScoreEl = document.getElementById("racerScoreVal");
+  const racerBestEl = document.getElementById("racerBestVal");
+  const racerEndBox = document.getElementById("racerEndBox");
+  const racerFinalScoreText = document.getElementById("racerFinalScoreText");
+
+  const laneCenters = [64, 160, 256];
+  let playerLane = 1;
+  let playerX = laneCenters[1];
+  let trafficItems = [];
+  let roadDashOffset = 0;
+  let racerScore = 0;
+  let racerBest = Number(localStorage.getItem("p750_racer_best_v1") || 0);
+  let racerCrashed = false;
+  let touchStartX = null;
+
+  function spawnTrafficVehicle() {
+    const lane = Math.floor(Math.random() * 3);
+    const kinds = ["car", "bike", "truck"];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const h = kind === "truck" ? 72 : kind === "bike" ? 44 : 56;
+    const w = kind === "bike" ? 26 : 38;
+    trafficItems.push({
+      lane,
+      x: laneCenters[lane],
+      y: -h - 10,
+      w,
+      h,
+      kind,
+      speed: 3.1 + Math.min(2.2, racerScore * 0.04)
+    });
+  }
+
+  function drawVehicle(ctx, item) {
+    ctx.save();
+    const left = item.x - item.w / 2;
+    const top = item.y;
+    if (item.kind === "truck") {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(left, top, item.w, item.h);
+      ctx.fillStyle = "#0284c7";
+      ctx.fillRect(left + 3, top + item.h - 20, item.w - 6, 18);
+    } else if (item.kind === "bike") {
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(left + 6, top, item.w - 12, item.h);
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(left + 4, top + 6, 6, 12);
+      ctx.fillRect(left + item.w - 10, top + 6, 6, 12);
+    } else {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(left, top, item.w, item.h);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(left + 5, top + 8, item.w - 10, 12);
+    }
+    ctx.restore();
+  }
+
+  function initRacerGame() {
+    playerLane = 1;
+    playerX = laneCenters[1];
+    trafficItems = [];
+    racerScore = 0;
+    racerCrashed = false;
+    if (racerScoreEl) racerScoreEl.textContent = "0";
+    if (racerBestEl) racerBestEl.textContent = String(racerBest);
+    racerEndBox?.classList.add("hidden");
+    spawnTrafficVehicle();
+    loopRacer();
+  }
+
+  function stepRacer() {
+    if (!racerCtx) return;
+    racerCtx.fillStyle = "#1f2937";
+    racerCtx.fillRect(0, 0, 320, 380);
+
+    racerCtx.fillStyle = "#ff6a00";
+    racerCtx.fillRect(0, 0, 10, 380);
+    racerCtx.fillRect(310, 0, 10, 380);
+
+    roadDashOffset = (roadDashOffset + 4) % 40;
+    racerCtx.strokeStyle = "#ffffff";
+    racerCtx.lineWidth = 3;
+    racerCtx.setLineDash([20, 20]);
+    racerCtx.lineDashOffset = -roadDashOffset;
+    [112, 208].forEach((lx) => {
+      racerCtx.beginPath();
+      racerCtx.moveTo(lx, 0);
+      racerCtx.lineTo(lx, 380);
+      racerCtx.stroke();
+    });
+    racerCtx.setLineDash([]);
+
+    if (!racerCrashed) {
+      const targetX = laneCenters[playerLane];
+      playerX += (targetX - playerX) * 0.25;
+
+      const lastObj = trafficItems[trafficItems.length - 1];
+      if (!lastObj || lastObj.y > 115) {
+        spawnTrafficVehicle();
+      }
+
+      const py = 305;
+      const pw = 36;
+      const ph = 54;
+
+      for (let i = trafficItems.length - 1; i >= 0; i--) {
+        const t = trafficItems[i];
+        t.y += t.speed;
+        drawVehicle(racerCtx, t);
+
+        const hitX = Math.abs(t.x - playerX) < (t.w + pw) * 0.42;
+        const hitY = t.y < py + ph - 6 && t.y + t.h > py + 6;
+        if (hitX && hitY) {
+          racerCrashed = true;
+          playBeep(150, 0.35, "sawtooth");
+          if (racerScore > racerBest) {
+            racerBest = racerScore;
+            localStorage.setItem("p750_racer_best_v1", String(racerBest));
+            if (racerBestEl) racerBestEl.textContent = String(racerBest);
+          }
+          if (racerFinalScoreText) racerFinalScoreText.textContent = `आपका स्कोर: ${racerScore}`;
+          racerEndBox?.classList.remove("hidden");
+          break;
+        }
+
+        if (t.y > 395) {
+          trafficItems.splice(i, 1);
+          racerScore += 1;
+          if (racerScoreEl) racerScoreEl.textContent = String(racerScore);
+        }
+      }
+    } else {
+      trafficItems.forEach((t) => drawVehicle(racerCtx, t));
+    }
+
+    racerCtx.fillStyle = "#ff6a00";
+    racerCtx.fillRect(playerX - 18, 305, 36, 54);
+    racerCtx.fillStyle = "#ffffff";
+    racerCtx.fillRect(playerX - 13, 313, 26, 12);
+
+    racerRaf = requestAnimationFrame(stepRacer);
+  }
+
+  function loopRacer() {
+    if (currentGame !== "racer") return;
+    stepRacer();
+  }
+
+  document.getElementById("racerLeftBtn")?.addEventListener("click", () => {
+    if (!racerCrashed) playerLane = Math.max(0, playerLane - 1);
+  });
+  document.getElementById("racerRightBtn")?.addEventListener("click", () => {
+    if (!racerCrashed) playerLane = Math.min(2, playerLane + 1);
+  });
+
+  racerCanvas?.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+    },
+    { passive: true }
+  );
+  racerCanvas?.addEventListener(
+    "touchend",
+    (e) => {
+      if (touchStartX === null || racerCrashed) return;
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
+      const diff = endX - touchStartX;
+      if (diff < -24) playerLane = Math.max(0, playerLane - 1);
+      if (diff > 24) playerLane = Math.min(2, playerLane + 1);
+      touchStartX = null;
+    },
+    { passive: true }
+  );
+
+  /* ---------------- HUB & NAV EVENTS ---------------- */
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("#navGameBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        openGameZoneScreen();
+      }
+    },
+    true
+  );
+
+  document.querySelectorAll(".gz-play-open-btn").forEach((btn) => {
+    btn.addEventListener("click", () => showStage(btn.dataset.game));
+  });
+
+  document.querySelectorAll(".gz-restart-cta").forEach((btn) => {
+    btn.addEventListener("click", () => showStage(btn.dataset.restart));
+  });
+
+  restartGameBtn?.addEventListener("click", () => {
+    if (currentGame) showStage(currentGame);
+  });
+
+  backToGamesBtn?.addEventListener("click", showHub);
+  backHomeBtn?.addEventListener("click", () => routeFromBottomNav("home"));
+
+  document.querySelectorAll(".gz-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      routeFromBottomNav(btn.dataset.goto);
+    });
+  });
+})();
+
 
 
 
