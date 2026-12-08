@@ -2423,6 +2423,239 @@ googleLoginBtn?.addEventListener("click", () => {
     });
   });
 })();
+(() => {
+  const pfScreen = document.getElementById("profileAppScreen");
+  if (!pfScreen) return;
+
+  const PROFILE_KEY = "p750_user_profile_v1";
+  const FEED_KEY = "p750_home_feed_v2";
+  const MSG_KEY = "p750_messages_state_v1";
+  const AUTH_KEY = "p750_auth_session_v1";
+
+  const backHomeBtn = document.getElementById("pfBackHomeBtn");
+  const changePhotoBtn = document.getElementById("pfChangePhotoBtn");
+  const photoFileInput = document.getElementById("pfPhotoFileInput");
+  const avatarCircle = document.getElementById("pfAvatarCircle");
+  const displayNameEl = document.getElementById("pfDisplayName");
+  const handleTextEl = document.getElementById("pfHandleText");
+  const bioTextEl = document.getElementById("pfBioText");
+
+  const postsCountEl = document.getElementById("pfPostsCount");
+  const followingCountEl = document.getElementById("pfFollowingCount");
+  const gameBestTotalEl = document.getElementById("pfGameBestTotal");
+
+  const toggleEditBtn = document.getElementById("pfToggleEditBtn");
+  const logoutBtn = document.getElementById("pfLogoutBtn");
+  const editPanel = document.getElementById("pfEditPanel");
+  const nameInput = document.getElementById("pfNameInput");
+  const handleInput = document.getElementById("pfHandleInput");
+  const bioInput = document.getElementById("pfBioInput");
+  const saveProfileBtn = document.getElementById("pfSaveProfileBtn");
+  const cancelEditBtn = document.getElementById("pfCancelEditBtn");
+  const myPostsGrid = document.getElementById("pfMyPostsGrid");
+
+  function safeParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeSave(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function getProfileState() {
+    const auth = safeParse(AUTH_KEY, null);
+    const defaultHandle = auth && auth.username ? String(auth.username) : "750";
+    const saved = safeParse(PROFILE_KEY, null);
+    return (
+      saved || {
+        name: "750 Creator",
+        handle: defaultHandle,
+        bio: "भगवा • सफ़ेद • ब्लैक • 750 ब्रांड",
+        avatarImg: ""
+      }
+    );
+  }
+
+  function compressAvatar(file, cb) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = Math.max(0, (img.width - minSide) / 2);
+        const sy = Math.max(0, (img.height - minSide) / 2);
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        cb(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderProfileScreen() {
+    const prof = getProfileState();
+    const cleanHandle = String(prof.handle || "750").replace(/^@+/, "") || "750";
+
+    if (displayNameEl) displayNameEl.textContent = prof.name || "750 Creator";
+    if (handleTextEl) handleTextEl.textContent = `@${cleanHandle}`;
+    if (bioTextEl) bioTextEl.textContent = prof.bio || "";
+
+    if (avatarCircle) {
+      if (prof.avatarImg) {
+        avatarCircle.innerHTML = `<img src="${prof.avatarImg}" alt="Profile Photo" />`;
+      } else {
+        const initial = (prof.name || cleanHandle || "7").charAt(0).toUpperCase();
+        avatarCircle.textContent = initial;
+      }
+    }
+
+    const feedData = safeParse(FEED_KEY, { posts: [] });
+    const allPosts = Array.isArray(feedData.posts) ? feedData.posts : [];
+    const myPosts = allPosts.filter((p) => String(p.handle || "").toLowerCase() === cleanHandle.toLowerCase());
+    const displayPosts = myPosts.length ? myPosts : allPosts;
+
+    if (postsCountEl) postsCountEl.textContent = String(displayPosts.length);
+
+    const msgData = safeParse(MSG_KEY, { contacts: [] });
+    const followingNum = Array.isArray(msgData.contacts)
+      ? msgData.contacts.filter((c) => c.following).length
+      : 0;
+    if (followingCountEl) followingCountEl.textContent = String(followingNum);
+
+    const snakeBest = Number(localStorage.getItem("p750_snake_best_v1") || 0);
+    const racerBest = Number(localStorage.getItem("p750_racer_best_v1") || 0);
+    if (gameBestTotalEl) gameBestTotalEl.textContent = String(snakeBest + racerBest);
+
+    if (myPostsGrid) {
+      if (!displayPosts.length) {
+        myPostsGrid.innerHTML = `<div class="pf-empty-msg">अभी कोई पोस्ट नहीं है। (+) से फ़ोटो अपलोड करें।</div>`;
+      } else {
+        myPostsGrid.innerHTML = displayPosts
+          .map(
+            (post) => `
+            <div class="pf-post-thumb">
+              <img src="${post.img}" alt="${String(post.title || post.caption || "Post").replace(/"/g, "&quot;")}" />
+            </div>
+          `
+          )
+          .join("");
+      }
+    }
+  }
+
+  function openProfileScreen() {
+    document.querySelectorAll("body > div, body > section, body > main").forEach((el) => {
+      if (el.id && el.id !== "profileAppScreen") {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+    pfScreen.classList.remove("hidden");
+    pfScreen.style.display = "flex";
+    renderProfileScreen();
+    window.scrollTo(0, 0);
+  }
+
+  function goToAppRoute(target) {
+    pfScreen.classList.add("hidden");
+    pfScreen.style.display = "none";
+
+    if (target === "home") {
+      const h = document.getElementById("homeAppScreen");
+      if (h) {
+        h.classList.remove("hidden");
+        h.style.display = "flex";
+      }
+    } else if (target === "search") {
+      document.getElementById("navSearchBtn")?.click();
+    } else if (target === "plus") {
+      document.getElementById("navPlusBtn")?.click();
+    } else if (target === "game") {
+      document.getElementById("navGameBtn")?.click();
+    } else if (target === "profile") {
+      openProfileScreen();
+    }
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("#navProfileBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        openProfileScreen();
+      }
+    },
+    true
+  );
+
+  backHomeBtn?.addEventListener("click", () => goToAppRoute("home"));
+
+  changePhotoBtn?.addEventListener("click", () => photoFileInput?.click());
+  photoFileInput?.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    compressAvatar(f, (dataUrl) => {
+      const prof = getProfileState();
+      prof.avatarImg = dataUrl;
+      safeSave(PROFILE_KEY, prof);
+      renderProfileScreen();
+    });
+  });
+
+  toggleEditBtn?.addEventListener("click", () => {
+    const prof = getProfileState();
+    if (nameInput) nameInput.value = prof.name || "";
+    if (handleInput) handleInput.value = prof.handle || "750";
+    if (bioInput) bioInput.value = prof.bio || "";
+    editPanel?.classList.toggle("hidden");
+  });
+
+  cancelEditBtn?.addEventListener("click", () => {
+    editPanel?.classList.add("hidden");
+  });
+
+  saveProfileBtn?.addEventListener("click", () => {
+    const prof = getProfileState();
+    const newName = (nameInput ? nameInput.value : "").trim() || "750 Creator";
+    const newHandle = ((handleInput ? handleInput.value : "").trim() || "750").replace(/^@+/, "");
+    const newBio = (bioInput ? bioInput.value : "").trim();
+
+    prof.name = newName;
+    prof.handle = newHandle;
+    prof.bio = newBio;
+    safeSave(PROFILE_KEY, prof);
+    editPanel?.classList.add("hidden");
+    renderProfileScreen();
+  });
+
+  logoutBtn?.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(AUTH_KEY);
+    } catch (_) {}
+    location.reload();
+  });
+
+  document.querySelectorAll(".pf-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      goToAppRoute(btn.dataset.goto);
+    });
+  });
+})();
+
 
 
 
