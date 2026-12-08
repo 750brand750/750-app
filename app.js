@@ -114,3 +114,238 @@ googleLoginBtn?.addEventListener("click", () => {
     provider: "google_login"
   });
 });
+(() => {
+  const HOME_FEED_KEY = "p750_home_feed_v2";
+  const loginBox = document.getElementById("loginScreen");
+  const homeBox = document.getElementById("homeAppScreen");
+  if (!homeBox) return;
+
+  function makeCardImg(topText, bottomText, bgColor) {
+    const c = document.createElement("canvas");
+    c.width = 480;
+    c.height = 480;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 480, 480);
+
+    if (topText) {
+      ctx.fillStyle = "#ff6a00";
+      ctx.font = "bold 40px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(topText, 240, 205);
+    }
+
+    if (bottomText) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(bottomText, 240, 265);
+    }
+
+    return c.toDataURL("image/jpeg", 0.85);
+  }
+
+  function defaultHomeData() {
+    return {
+      stories: [
+        { id: "st_aman", label: "aman", img: makeCardImg("750", "Day 1", "#141414") }
+      ],
+      posts: [
+        {
+          id: "post_neha_1",
+          handle: "neha",
+          img: makeCardImg("750", "सुबह की चाय ☕", "#24303f"),
+          caption: "सुबह की चाय ☕",
+          likes: 1,
+          liked: false,
+          saved: false,
+          comments: []
+        }
+      ]
+    };
+  }
+
+  let state = defaultHomeData();
+  try {
+    const savedRaw = localStorage.getItem(HOME_FEED_KEY);
+    if (savedRaw) {
+      const parsed = JSON.parse(savedRaw);
+      if (parsed && Array.isArray(parsed.posts) && parsed.posts.length) {
+        state = parsed;
+      }
+    }
+  } catch (_) {}
+
+  function persistState() {
+    try {
+      localStorage.setItem(HOME_FEED_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function renderStories() {
+    const storyEl = document.getElementById("homeStoryList");
+    if (!storyEl) return;
+
+    storyEl.innerHTML = (state.stories || [])
+      .map(
+        (s) => `
+        <button class="story-bubble-btn" type="button" aria-label="${s.label}">
+          <span class="story-ring-glow">
+            <span class="story-circle-inner">
+              <img src="${s.img}" alt="${s.label}" />
+            </span>
+          </span>
+          <span class="story-name-txt">${s.label}</span>
+        </button>
+      `
+      )
+      .join("");
+  }
+
+  function renderPosts() {
+    const feedEl = document.getElementById("instaFeedList");
+    if (!feedEl) return;
+
+    feedEl.innerHTML = (state.posts || [])
+      .map((p) => {
+        const avatarLetter = (p.handle || "N").charAt(0).toUpperCase();
+        const commentsHtml = (p.comments || [])
+          .map((c) => `<div class="comment-item">${c}</div>`)
+          .join("");
+
+        return `
+          <article class="feed-card" data-id="${p.id}">
+            <div class="feed-card-top">
+              <span class="feed-user-avatar">${avatarLetter}</span>
+              <span class="feed-user-handle">${p.handle}</span>
+            </div>
+
+            <div class="feed-photo-box">
+              <img src="${p.img}" alt="Post Photo" />
+            </div>
+
+            <div class="feed-action-bar">
+              <div class="feed-action-left">
+                <button class="feed-icon-btn btn-like" data-id="${p.id}" type="button">
+                  <span>${p.liked ? "🧡" : "🤍"}</span>
+                  <span>लाइक</span>
+                </button>
+                <button class="feed-icon-btn btn-comment" data-id="${p.id}" type="button">
+                  <span>💬</span>
+                  <span>कमेंट</span>
+                </button>
+                <button class="feed-icon-btn btn-share" data-id="${p.id}" type="button">
+                  <span>✈️</span>
+                  <span>शेयर</span>
+                </button>
+              </div>
+
+              <button class="feed-icon-btn btn-save" data-id="${p.id}" type="button">
+                <span>${p.saved ? "🔖" : "📑"}</span>
+                <span>${p.saved ? "सेव" : "सेव"}</span>
+              </button>
+            </div>
+
+            <div class="feed-likes-line">${p.likes} लाइक</div>
+            <div class="feed-caption-line"><strong>${p.handle}</strong> ${p.caption || ""}</div>
+
+            <div class="feed-comments-box">
+              ${commentsHtml}
+              <div class="comment-form-row">
+                <input class="comment-input" id="c_inp_${p.id}" type="text" placeholder="कमेंट लिखें..." />
+                <button class="comment-send-btn btn-send-comment" data-id="${p.id}" type="button">भेजें</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    feedEl.querySelectorAll(".btn-like").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const post = state.posts.find((x) => x.id === btn.dataset.id);
+        if (!post) return;
+        post.liked = !post.liked;
+        post.likes = post.liked ? post.likes + 1 : Math.max(0, post.likes - 1);
+        persistState();
+        renderPosts();
+      });
+    });
+
+    feedEl.querySelectorAll(".btn-comment").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(`c_inp_${btn.dataset.id}`)?.focus();
+      });
+    });
+
+    feedEl.querySelectorAll(".btn-send-comment").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const post = state.posts.find((x) => x.id === btn.dataset.id);
+        const inp = document.getElementById(`c_inp_${btn.dataset.id}`);
+        const text = (inp?.value || "").trim();
+        if (!post || !text) return;
+        post.comments = post.comments || [];
+        post.comments.push(text);
+        persistState();
+        renderPosts();
+      });
+    });
+
+    feedEl.querySelectorAll(".btn-share").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: "750",
+              url: window.location.href
+            });
+            return;
+          } catch (_) {}
+        }
+        if (navigator.clipboard) {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+          } catch (_) {}
+        }
+      });
+    });
+
+    feedEl.querySelectorAll(".btn-save").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const post = state.posts.find((x) => x.id === btn.dataset.id);
+        if (!post) return;
+        post.saved = !post.saved;
+        persistState();
+        renderPosts();
+      });
+    });
+  }
+
+  function openHomeView() {
+    if (loginBox) loginBox.classList.add("hidden");
+    homeBox.classList.remove("hidden");
+    renderStories();
+    renderPosts();
+  }
+
+  document.querySelectorAll(".glow-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".glow-nav-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+    });
+  });
+
+  if (typeof SESSION_KEY !== "undefined") {
+    const checkSession = setInterval(() => {
+      if (localStorage.getItem(SESSION_KEY)) {
+        clearInterval(checkSession);
+        openHomeView();
+      }
+    }, 200);
+
+    if (localStorage.getItem(SESSION_KEY)) {
+      openHomeView();
+    }
+  }
+})();
+
