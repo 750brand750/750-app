@@ -390,6 +390,118 @@
       </div>
     </div>
   </div>
+    <!-- GAME ZONE SCREEN -->
+  <div id="gameZoneScreen" class="gz-screen hidden">
+    <header class="gz-top-bar">
+      <button id="gzBackHomeBtn" class="gz-back-btn" type="button" aria-label="Back">←</button>
+      <div class="gz-brand-750">750</div>
+      <div id="gzSubHeaderTitle" class="gz-sub-title">गेम जोन</div>
+    </header>
+
+    <main id="gzHubView" class="gz-main">
+      <div class="gz-card-grid">
+        <div class="gz-game-card">
+          <div class="gz-card-info">
+            <div class="gz-card-name">1. सांप (Snake)</div>
+            <div class="gz-card-desc">धीमी और कंट्रोल स्पीड, गोटी खाते ही लंबाई और आवाज़</div>
+          </div>
+          <button class="gz-play-open-btn" data-game="snake" type="button">खेलें</button>
+        </div>
+
+        <div class="gz-game-card">
+          <div class="gz-card-info">
+            <div class="gz-card-name">2. कैरम (Carrom)</div>
+            <div class="gz-card-desc">रोबोट या दोस्त के साथ, खींचकर शॉट, रानी व विनर नियम</div>
+          </div>
+          <button class="gz-play-open-btn" data-game="carrom" type="button">खेलें</button>
+        </div>
+
+        <div class="gz-game-card">
+          <div class="gz-card-info">
+            <div class="gz-card-name">3. कार रेस (Car Slide)</div>
+            <div class="gz-card-desc">स्लाइड कंट्रोल, रास्ते में कार, बाइक व ट्रक, एक्सीडेंट पर रीस्टार्ट</div>
+          </div>
+          <button class="gz-play-open-btn" data-game="racer" type="button">खेलें</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ACTIVE GAME STAGE -->
+    <section id="gzStageView" class="gz-stage-view hidden">
+      <div class="gz-stage-toolbar">
+        <button id="gzBackToGamesBtn" class="gz-small-btn" type="button">← सभी गेम</button>
+        <div id="gzActiveGameLabel" class="gz-stage-title">गेम</div>
+        <button id="gzRestartGameBtn" class="gz-small-btn" type="button">दोबारा शुरू करें</button>
+      </div>
+
+      <!-- SNAKE STAGE -->
+      <div id="gzSnakeStage" class="gz-game-panel hidden">
+        <div class="gz-score-bar">
+          <span>स्कोर: <strong id="snakeScoreVal">0</strong></span>
+          <span>बेस्ट: <strong id="snakeBestVal">0</strong></span>
+        </div>
+        <canvas id="snakeCanvas" width="320" height="320" class="gz-canvas"></canvas>
+        <div class="gz-dpad">
+          <button class="gz-dpad-btn gz-up" data-dir="UP" type="button">▲</button>
+          <button class="gz-dpad-btn gz-left" data-dir="LEFT" type="button">◀</button>
+          <button class="gz-dpad-btn gz-down" data-dir="DOWN" type="button">▼</button>
+          <button class="gz-dpad-btn gz-right" data-dir="RIGHT" type="button">▶</button>
+        </div>
+        <div id="snakeEndBox" class="gz-result-box hidden">
+          <div id="snakeEndText" class="gz-result-title">गेम ओवर!</div>
+          <button class="gz-restart-cta" data-restart="snake" type="button">फिर से खेलें</button>
+        </div>
+      </div>
+
+      <!-- CARROM STAGE -->
+      <div id="gzCarromStage" class="gz-game-panel hidden">
+        <div class="gz-carrom-modes">
+          <button id="carromModeBotBtn" class="gz-mode-btn active" type="button">रोबोट के साथ</button>
+          <button id="carromModeFriendBtn" class="gz-mode-btn" type="button">दोस्त के साथ</button>
+        </div>
+        <div class="gz-carrom-status" id="carromTurnStatus">आपकी बारी (सफ़ेद) • स्ट्राइकर स्लाइड व खींचें</div>
+        <div class="gz-striker-slider-row">
+          <span>स्ट्राइकर:</span>
+          <input id="carromStrikerPos" type="range" min="18" max="82" value="50" />
+        </div>
+        <canvas id="carromCanvas" width="320" height="320" class="gz-canvas"></canvas>
+        <div id="carromEndBox" class="gz-result-box hidden">
+          <div id="carromWinnerText" class="gz-result-title">विजेता!</div>
+          <div id="carromLoserText" class="gz-result-sub"></div>
+          <button class="gz-restart-cta" data-restart="carrom" type="button">फिर से खेलें</button>
+        </div>
+      </div>
+
+      <!-- CAR SLIDE / ROAD RACER STAGE -->
+      <div id="gzRacerStage" class="gz-game-panel hidden">
+        <div class="gz-score-bar">
+          <span>दूरी / स्कोर: <strong id="racerScoreVal">0</strong></span>
+          <span>बेस्ट: <strong id="racerBestVal">0</strong></span>
+        </div>
+        <canvas id="racerCanvas" width="320" height="380" class="gz-canvas"></canvas>
+        <div class="gz-racer-hint">उंगली से बाएँ-दाएँ स्लाइड करें या बटन दबाएँ</div>
+        <div class="gz-racer-btns">
+          <button id="racerLeftBtn" class="gz-mode-btn" type="button">◀ बाएँ</button>
+          <button id="racerRightBtn" class="gz-mode-btn" type="button">दाएँ ▶</button>
+        </div>
+        <div id="racerEndBox" class="gz-result-box hidden">
+          <div class="gz-result-title">एक्सीडेंट हो गया!</div>
+          <div id="racerFinalScoreText" class="gz-result-sub"></div>
+          <button class="gz-restart-cta" data-restart="racer" type="button">दोबारा गेम शुरू करें</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERSISTENT BOTTOM NAV BAR -->
+    <nav id="gzPersistentBottomNav" class="gz-bottom-nav" aria-label="Bottom Navigation">
+      <button class="gz-nav-btn" data-goto="home" type="button" aria-label="Home">🏠</button>
+      <button class="gz-nav-btn" data-goto="search" type="button" aria-label="Search">🔍</button>
+      <button class="gz-nav-btn" data-goto="plus" type="button" aria-label="Upload">➕</button>
+      <button class="gz-nav-btn active" data-goto="game" type="button" aria-label="Games">🎮</button>
+      <button class="gz-nav-btn" data-goto="profile" type="button" aria-label="Profile">👤</button>
+    </nav>
+  </div>
+
 
 
 
