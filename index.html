@@ -212,6 +212,59 @@
       </section>
     </main>
   </div>
+    <!-- SEARCH SCREEN -->
+  <div id="searchAppScreen" class="search-app-screen hidden">
+    <header class="search-top-bar">
+      <div class="search-top-left">
+        <button id="searchBackHomeBtn" class="msg-back-btn" type="button" aria-label="Back to Home">←</button>
+        <div id="searchBrandHomeBtn" class="home-brand-750 msg-brand-btn" aria-label="750">750</div>
+      </div>
+      <div class="search-top-title">खोजें</div>
+    </header>
+
+    <main class="search-main">
+      <div class="search-box-wrap">
+        <span class="search-box-icon" aria-hidden="true">🔍</span>
+        <input
+          id="exploreSearchInput"
+          class="explore-search-input"
+          type="text"
+          maxlength="120"
+          placeholder="नाम या फ़ोटो खोजें..."
+        />
+      </div>
+
+      <div class="search-filter-tabs" role="tablist" aria-label="Search Filters">
+        <button class="search-tab-btn active" data-filter="all" type="button">सब (All)</button>
+        <button class="search-tab-btn" data-filter="people" type="button">लोग (People)</button>
+        <button class="search-tab-btn" data-filter="photos" type="button">फ़ोटो (Photos)</button>
+      </div>
+
+      <div id="searchPeopleSection" class="search-section">
+        <div class="search-section-heading">लोग</div>
+        <div id="searchPeopleList" class="search-people-list"></div>
+      </div>
+
+      <div id="searchPhotosSection" class="search-section">
+        <div class="search-section-heading">फ़ोटो</div>
+        <div id="searchPhotosGrid" class="search-photos-grid"></div>
+      </div>
+
+      <div id="searchPhotoPreviewBox" class="search-preview-card hidden">
+        <div class="search-preview-top">
+          <span id="searchPreviewTitle" class="search-preview-title">फ़ोटो</span>
+          <button id="searchClosePreviewBtn" class="chat-mini-btn" type="button">बंद करें</button>
+        </div>
+        <img id="searchPreviewImg" src="" alt="Preview" />
+        <div id="searchPreviewMeta" class="search-preview-meta"></div>
+        <div class="search-preview-actions">
+          <button id="searchPreviewLikeBtn" class="follow-action-btn" type="button">लाइक</button>
+          <button id="searchPreviewShareChatBtn" class="follow-action-btn" type="button">चैट में भेजें</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
 
 
 
