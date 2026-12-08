@@ -264,6 +264,133 @@
       </div>
     </main>
   </div>
+    <!-- PLUS PHOTO UPLOAD SCREEN -->
+  <div id="plusUploadScreen" class="plus-app-screen hidden">
+    <header class="plus-top-bar">
+      <div class="plus-top-left">
+        <button id="plusBackHomeBtn" class="msg-back-btn" type="button" aria-label="Back to Home">←</button>
+        <div id="plusBrandHomeBtn" class="home-brand-750 msg-brand-btn" aria-label="750">750</div>
+      </div>
+      <div class="plus-top-title">नई पोस्ट</div>
+    </header>
+
+    <main class="plus-main">
+      <div id="plusDailyLimitPill" class="plus-limit-pill">आज की लिमिट: 0 / 1 फ़ोटो अपलोड</div>
+
+      <div class="plus-photo-card">
+        <div id="plusPhotoPreviewBox" class="plus-photo-preview-box">
+          <div id="plusEmptyPlaceholder" class="plus-empty-placeholder">
+            <span class="plus-cam-icon">📷</span>
+            <span>गैलरी से 1 फ़ोटो चुनें</span>
+          </div>
+          <img id="plusSelectedImgPreview" class="hidden" src="" alt="Selected Photo" />
+          <button id="plusPickPhotoBtn" class="plus-pick-btn" type="button">फ़ोटो चुनें / बदलें</button>
+          <input id="plusFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <div class="plus-field-group">
+        <label class="plus-field-label" for="plusTitleInput">टाइटल (Title)</label>
+        <input
+          id="plusTitleInput"
+          class="plus-text-input"
+          type="text"
+          maxlength="80"
+          placeholder="पोस्ट का टाइटल लिखें..."
+        />
+      </div>
+
+      <div class="plus-field-group">
+        <label class="plus-field-label" for="plusDescInput">डिस्क्रिप्शन (Description)</label>
+        <textarea
+          id="plusDescInput"
+          class="plus-textarea-input"
+          rows="3"
+          maxlength="300"
+          placeholder="इस पोस्ट के बारे में कुछ लिखें..."
+        ></textarea>
+      </div>
+
+      <div class="plus-toggle-row">
+        <span class="plus-toggle-label">कमेंट चालू रखें</span>
+        <label class="plus-switch">
+          <input id="plusAllowCommentsChk" type="checkbox" checked />
+          <span class="plus-slider"></span>
+        </label>
+      </div>
+
+      <button id="plusPublishPostBtn" class="plus-submit-btn" type="button">फ़ोटो अपलोड करें</button>
+      <div id="plusStatusNote" class="plus-status-note"></div>
+    </main>
+  </div>
+
+  <!-- STORY STUDIO & VIEWER MODAL -->
+  <div id="storyStudioScreen" class="plus-app-screen hidden">
+    <header class="plus-top-bar">
+      <div class="plus-top-left">
+        <button id="storyBackBtn" class="msg-back-btn" type="button" aria-label="Close Story">←</button>
+        <div class="home-brand-750" aria-label="750">750</div>
+      </div>
+      <div class="plus-top-title">स्टोरी</div>
+    </header>
+
+    <main class="plus-main">
+      <div id="storyDailyLimitPill" class="plus-limit-pill">आज की स्टोरी लिमिट: 0 / 1</div>
+
+      <div class="plus-photo-card">
+        <div class="story-canvas-box">
+          <div id="storyEmptyHint" class="plus-empty-placeholder">
+            <span class="plus-cam-icon">✨</span>
+            <span>स्टोरी के लिए 1 फ़ोटो चुनें</span>
+          </div>
+          <img id="storyPreviewImg" class="hidden" src="" alt="Story Preview" />
+          <div id="storyOverlayTextBadge" class="story-overlay-badge pos-bottom hidden"></div>
+          <button id="storyPickPhotoBtn" class="plus-pick-btn" type="button">फ़ोटो चुनें</button>
+          <input id="storyFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
+      </div>
+
+      <div class="plus-field-group">
+        <label class="plus-field-label" for="storyCaptionTextInput">स्टोरी पर टेक्स्ट लिखें (जैसे: Happy Birthday / Thank You)</label>
+        <input
+          id="storyCaptionTextInput"
+          class="plus-text-input"
+          type="text"
+          maxlength="90"
+          placeholder="फ़ोटो पर दिखने वाला टेक्स्ट लिखें..."
+        />
+      </div>
+
+      <div class="story-pos-row">
+        <button class="story-pos-btn" data-pos="top" type="button">ऊपर</button>
+        <button class="story-pos-btn" data-pos="center" type="button">बीच में</button>
+        <button class="story-pos-btn active" data-pos="bottom" type="button">नीचे</button>
+      </div>
+
+      <button id="storyPublishBtn" class="plus-submit-btn" type="button">स्टोरी लगाएं</button>
+      <div id="storyStatusNote" class="plus-status-note"></div>
+
+      <div class="plus-field-group">
+        <div class="plus-field-label">आज की सभी स्टोरीज़</div>
+        <div id="storyAllActiveList" class="story-active-strip"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- STORY FULL VIEWER OVERLAY -->
+  <div id="storyFullViewer" class="story-viewer-overlay hidden">
+    <div class="story-viewer-card">
+      <div class="story-viewer-header">
+        <span id="storyViewerUser" class="story-viewer-user">750</span>
+        <button id="storyViewerCloseBtn" class="chat-mini-btn" type="button">बंद करें</button>
+      </div>
+      <div class="story-viewer-media">
+        <img id="storyViewerImg" src="" alt="Story" />
+        <div id="storyViewerText" class="story-overlay-badge pos-bottom"></div>
+      </div>
+    </div>
+  </div>
+
 
 
 
