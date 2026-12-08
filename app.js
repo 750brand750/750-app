@@ -1053,6 +1053,513 @@ googleLoginBtn?.addEventListener("click", () => {
     }
   });
 })();
+(() => {
+  const FEED_KEY = "p750_home_feed_v2";
+  const MSG_KEY = "p750_messages_state_v1";
+  const DAILY_POST_KEY = "p750_daily_photo_limit_v1";
+  const STORIES_KEY = "p750_stories_v1";
+  const AUTH_KEY = "p750_auth_session_v1";
+
+  const homeScr = document.getElementById("homeAppScreen");
+  const msgScr = document.getElementById("messageAppScreen");
+  const searchScr = document.getElementById("searchAppScreen");
+  const plusScr = document.getElementById("plusUploadScreen");
+  const storyScr = document.getElementById("storyStudioScreen");
+
+  const limitPill = document.getElementById("plusDailyLimitPill");
+  const pickPhotoBtn = document.getElementById("plusPickPhotoBtn");
+  const fileInput = document.getElementById("plusFileInput");
+  const previewImg = document.getElementById("plusSelectedImgPreview");
+  const emptyPlaceholder = document.getElementById("plusEmptyPlaceholder");
+  const titleInput = document.getElementById("plusTitleInput");
+  const descInput = document.getElementById("plusDescInput");
+  const allowCommentsChk = document.getElementById("plusAllowCommentsChk");
+  const publishBtn = document.getElementById("plusPublishPostBtn");
+  const statusNote = document.getElementById("plusStatusNote");
+
+  const storyLimitPill = document.getElementById("storyDailyLimitPill");
+  const storyPickBtn = document.getElementById("storyPickPhotoBtn");
+  const storyFileInput = document.getElementById("storyFileInput");
+  const storyPreviewImg = document.getElementById("storyPreviewImg");
+  const storyEmptyHint = document.getElementById("storyEmptyHint");
+  const storyOverlayBadge = document.getElementById("storyOverlayTextBadge");
+  const storyTextInput = document.getElementById("storyCaptionTextInput");
+  const storyPublishBtn = document.getElementById("storyPublishBtn");
+  const storyStatusNote = document.getElementById("storyStatusNote");
+  const storyActiveList = document.getElementById("storyAllActiveList");
+
+  const storyViewer = document.getElementById("storyFullViewer");
+  const storyViewerUser = document.getElementById("storyViewerUser");
+  const storyViewerImg = document.getElementById("storyViewerImg");
+  const storyViewerText = document.getElementById("storyViewerText");
+  const storyViewerCloseBtn = document.getElementById("storyViewerCloseBtn");
+
+  let chosenPostDataUrl = "";
+  let chosenStoryDataUrl = "";
+  let chosenStoryPos = "bottom";
+
+  function todayDateKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function safeRead(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeWrite(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (_) {}
+  }
+
+  function getCurrentUserHandle() {
+    const auth = safeRead(AUTH_KEY, null);
+    if (auth && auth.username) return String(auth.username).trim();
+    const badge = document.getElementById("homeUserBadge");
+    if (badge && badge.textContent) {
+      return badge.textContent.replace("@", "").trim() || "750";
+    }
+    return "750";
+  }
+
+  function compressImageFile(file, callback) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w > h) {
+            h = Math.round((h * maxSide) / w);
+            w = maxSide;
+          } else {
+            w = Math.round((w * maxSide) / h);
+            h = maxSide;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        callback(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function hasUploadedPhotoToday() {
+    const rec = safeRead(DAILY_POST_KEY, { date: "", count: 0 });
+    return rec.date === todayDateKey() && rec.count >= 1;
+  }
+
+  function updatePlusLimitUI() {
+    const done = hasUploadedPhotoToday();
+    if (limitPill) {
+      limitPill.textContent = done
+        ? "आज की लिमिट: 1 / 1 फ़ोटो अपलोड (पूरा हो गया)"
+        : "आज की लिमिट: 0 / 1 फ़ोटो अपलोड";
+    }
+    if (publishBtn) {
+      publishBtn.disabled = done;
+      publishBtn.textContent = done ? "आज की 1 फ़ोटो अपलोड हो चुकी है" : "फ़ोटो अपलोड करें";
+    }
+  }
+
+  function getStoriesState() {
+    const today = todayDateKey();
+    const saved = safeRead(STORIES_KEY, null);
+    if (saved && saved.date === today && Array.isArray(saved.items)) {
+      return saved;
+    }
+    return {
+      date: today,
+      myUploaded: false,
+      items: [
+        {
+          id: "st_neha",
+          user: "neha",
+          text: "☕ सुबह की चाय और 750!",
+          pos: "bottom",
+          img: ""
+        },
+        {
+          id: "st_aman",
+          user: "aman",
+          text: "नया दिन, नई शुरुआत 🔥",
+          pos: "bottom",
+          img: ""
+        }
+      ]
+    };
+  }
+
+  function makeFallbackStoryImg(user, text) {
+    const c = document.createElement("canvas");
+    c.width = 480;
+    c.height = 640;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#161618";
+    ctx.fillRect(0, 0, 480, 640);
+    ctx.strokeStyle = "#ff6a00";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(14, 14, 452, 612);
+    ctx.fillStyle = "#ff6a00";
+    ctx.font = "bold 46px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("750", 240, 220);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(`@${user}`, 240, 275);
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(text || "750 Story", 240, 340);
+    return c.toDataURL("image/jpeg", 0.82);
+  }
+
+  function openStoryFullViewer(item) {
+    if (!item || !storyViewer) return;
+    if (storyViewerUser) storyViewerUser.textContent = `@${item.user}`;
+    if (storyViewerImg) {
+      storyViewerImg.src = item.img || makeFallbackStoryImg(item.user, item.text);
+    }
+    if (storyViewerText) {
+      storyViewerText.textContent = item.text || "";
+      storyViewerText.className = `story-overlay-badge pos-${item.pos || "bottom"}`;
+      storyViewerText.style.display = item.text ? "block" : "none";
+    }
+    storyViewer.classList.remove("hidden");
+  }
+
+  function syncStoriesToMessageStrip() {
+    const st = getStoriesState();
+    const msgBar = document.getElementById("msgStoriesBar");
+    if (msgBar) {
+      msgBar.innerHTML = st.items
+        .map((item) => {
+          const initial = String(item.user || "U").charAt(0).toUpperCase();
+          return `
+            <button class="story-strip-pill msg-live-story-btn" data-sid="${item.id}" type="button">
+              <span class="story-strip-circle">${
+                item.img ? `<img src="${item.img}" alt="${item.user}" />` : initial
+              }</span>
+              <span style="font-size:11px;font-weight:800;">${item.user}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      msgBar.querySelectorAll(".msg-live-story-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const found = st.items.find((x) => x.id === btn.dataset.sid);
+          openStoryFullViewer(found);
+        });
+      });
+    }
+
+    if (storyActiveList) {
+      storyActiveList.innerHTML = st.items
+        .map((item) => {
+          const initial = String(item.user || "U").charAt(0).toUpperCase();
+          return `
+            <button class="story-strip-pill studio-story-btn" data-sid="${item.id}" type="button">
+              <span class="story-strip-circle">${
+                item.img ? `<img src="${item.img}" alt="${item.user}" />` : initial
+              }</span>
+              <span style="font-size:11px;font-weight:800;">${item.user}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      storyActiveList.querySelectorAll(".studio-story-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = st.items.find((x) => x.id === btn.dataset.sid);
+          openStoryFullViewer(found);
+        });
+      });
+    }
+
+    if (storyLimitPill) {
+      storyLimitPill.textContent = st.myUploaded
+        ? "आज की स्टोरी लिमिट: 1 / 1 (स्टोरी लग चुकी है)"
+        : "आज की स्टोरी लिमिट: 0 / 1";
+    }
+    if (storyPublishBtn) {
+      storyPublishBtn.disabled = !!st.myUploaded;
+      storyPublishBtn.textContent = st.myUploaded ? "आज की 1 स्टोरी लग चुकी है" : "स्टोरी लगाएं";
+    }
+  }
+
+  function renderNewPostIntoHomeFeed(postObj) {
+    const feedContainer =
+      document.getElementById("homeFeedList") ||
+      document.querySelector(".home-feed") ||
+      document.querySelector("#homeAppScreen main");
+    if (!feedContainer) return;
+
+    const card = document.createElement("article");
+    card.className = "feed-post-card";
+    card.style.cssText =
+      "background:#ffffff;color:#0b0b0b;border:2px solid #ff6a00;border-radius:16px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;";
+    const safeTitle = String(postObj.title || "").replace(/</g, "&lt;");
+    const safeDesc = String(postObj.desc || "").replace(/</g, "&lt;");
+    const safeUser = String(postObj.handle || "750").replace(/</g, "&lt;");
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:13px;">
+        <span>@${safeUser}</span>
+        <span style="color:#ff6a00;font-size:11px;">अभी-अभी</span>
+      </div>
+      <img src="${postObj.img}" alt="${safeTitle}" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;" />
+      <div style="font-weight:900;font-size:15px;">${safeTitle}</div>
+      ${safeDesc ? `<div style="font-size:13px;color:#333;">${safeDesc}</div>` : ""}
+      <div style="font-size:11px;font-weight:800;color:#ff6a00;">
+        ${postObj.allowComments ? "💬 कमेंट चालू हैं" : "🔒 कमेंट बंद हैं"}
+      </div>
+    `;
+    feedContainer.prepend(card);
+  }
+
+  function hideAllScreens() {
+    [homeScr, msgScr, searchScr, plusScr, storyScr].forEach((el) => {
+      if (el) {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+  }
+
+  function openPlusScreen() {
+    hideAllScreens();
+    if (plusScr) {
+      plusScr.classList.remove("hidden");
+      plusScr.style.display = "flex";
+    }
+    updatePlusLimitUI();
+    window.scrollTo(0, 0);
+  }
+
+  function openStoryScreen() {
+    hideAllScreens();
+    if (storyScr) {
+      storyScr.classList.remove("hidden");
+      storyScr.style.display = "flex";
+    }
+    syncStoriesToMessageStrip();
+    window.scrollTo(0, 0);
+  }
+
+  function backToHomeScreen() {
+    hideAllScreens();
+    if (homeScr) {
+      homeScr.classList.remove("hidden");
+      homeScr.style.display = "flex";
+    }
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("#navPlusBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll(".glow-nav-btn").forEach((b) => b.classList.remove("active"));
+        document.getElementById("navPlusBtn")?.classList.add("active");
+        openPlusScreen();
+        return;
+      }
+      if (e.target.closest("#homeStoryCircleBtn, #openStoryStudioBtn, .story-add-trigger")) {
+        e.preventDefault();
+        e.stopPropagation();
+        openStoryScreen();
+        return;
+      }
+      if (e.target.closest("#plusBackHomeBtn, #plusBrandHomeBtn, #storyBackBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        backToHomeScreen();
+      }
+    },
+    true
+  );
+
+  pickPhotoBtn?.addEventListener("click", () => fileInput?.click());
+  fileInput?.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    compressImageFile(f, (dataUrl) => {
+      chosenPostDataUrl = dataUrl;
+      if (previewImg) {
+        previewImg.src = dataUrl;
+        previewImg.classList.remove("hidden");
+      }
+      emptyPlaceholder?.classList.add("hidden");
+      if (statusNote) statusNote.textContent = "";
+    });
+  });
+
+  publishBtn?.addEventListener("click", () => {
+    if (hasUploadedPhotoToday()) {
+      if (statusNote) statusNote.textContent = "आज की 1 फ़ोटो पहले ही अपलोड हो चुकी है। कल फिर अपलोड करें!";
+      updatePlusLimitUI();
+      return;
+    }
+    if (!chosenPostDataUrl) {
+      if (statusNote) statusNote.textContent = "कृपया पहले गैलरी से 1 फ़ोटो चुनें।";
+      return;
+    }
+    const title = (titleInput ? titleInput.value : "").trim();
+    const desc = (descInput ? descInput.value : "").trim();
+    if (!title) {
+      if (statusNote) statusNote.textContent = "कृपया फ़ोटो का टाइटल लिखें।";
+      return;
+    }
+
+    const userHandle = getCurrentUserHandle();
+    const fullCaption = desc ? `${title} — ${desc}` : title;
+    const newPost = {
+      id: `post_${Date.now()}`,
+      handle: userHandle,
+      img: chosenPostDataUrl,
+      title,
+      desc,
+      caption: fullCaption,
+      allowComments: allowCommentsChk ? !!allowCommentsChk.checked : true,
+      likes: 0,
+      liked: false,
+      createdAt: new Date().toISOString()
+    };
+
+    const feedData = safeRead(FEED_KEY, { posts: [] });
+    feedData.posts = Array.isArray(feedData.posts) ? feedData.posts : [];
+    feedData.posts.unshift(newPost);
+    safeWrite(FEED_KEY, feedData);
+
+    safeWrite(DAILY_POST_KEY, { date: todayDateKey(), count: 1 });
+    renderNewPostIntoHomeFeed(newPost);
+
+    chosenPostDataUrl = "";
+    if (titleInput) titleInput.value = "";
+    if (descInput) descInput.value = "";
+    if (previewImg) {
+      previewImg.src = "";
+      previewImg.classList.add("hidden");
+    }
+    emptyPlaceholder?.classList.remove("hidden");
+    updatePlusLimitUI();
+    if (statusNote) statusNote.textContent = "फ़ोटो होम फ़ीड और सर्च में लाइव हो गई है!";
+    setTimeout(backToHomeScreen, 650);
+  });
+
+  storyPickBtn?.addEventListener("click", () => storyFileInput?.click());
+  storyFileInput?.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    compressImageFile(f, (dataUrl) => {
+      chosenStoryDataUrl = dataUrl;
+      if (storyPreviewImg) {
+        storyPreviewImg.src = dataUrl;
+        storyPreviewImg.classList.remove("hidden");
+      }
+      storyEmptyHint?.classList.add("hidden");
+      if (storyStatusNote) storyStatusNote.textContent = "";
+    });
+  });
+
+  storyTextInput?.addEventListener("input", () => {
+    const val = (storyTextInput.value || "").trim();
+    if (!storyOverlayBadge) return;
+    storyOverlayBadge.textContent = val;
+    if (val) {
+      storyOverlayBadge.classList.remove("hidden");
+    } else {
+      storyOverlayBadge.classList.add("hidden");
+    }
+  });
+
+  document.querySelectorAll(".story-pos-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      chosenStoryPos = btn.dataset.pos || "bottom";
+      document.querySelectorAll(".story-pos-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (storyOverlayBadge) {
+        storyOverlayBadge.className = `story-overlay-badge pos-${chosenStoryPos}${
+          (storyTextInput?.value || "").trim() ? "" : " hidden"
+        }`;
+      }
+    });
+  });
+
+  storyPublishBtn?.addEventListener("click", () => {
+    const st = getStoriesState();
+    if (st.myUploaded) {
+      if (storyStatusNote) storyStatusNote.textContent = "आज की 1 स्टोरी पहले ही लग चुकी है!";
+      return;
+    }
+    if (!chosenStoryDataUrl) {
+      if (storyStatusNote) storyStatusNote.textContent = "कृपया स्टोरी के लिए 1 फ़ोटो चुनें।";
+      return;
+    }
+    const textVal = (storyTextInput ? storyTextInput.value : "").trim();
+    const myUser = getCurrentUserHandle();
+    const newStoryItem = {
+      id: `st_me_${Date.now()}`,
+      user: myUser,
+      text: textVal,
+      pos: chosenStoryPos,
+      img: chosenStoryDataUrl
+    };
+
+    st.myUploaded = true;
+    st.items = [newStoryItem, ...st.items];
+    safeWrite(STORIES_KEY, st);
+
+    const msgData = safeRead(MSG_KEY, null);
+    if (msgData && Array.isArray(msgData.contacts)) {
+      msgData.contacts.forEach((c) => {
+        c.messages = Array.isArray(c.messages) ? c.messages : [];
+        c.messages.push({
+          from: "system",
+          text: `${myUser} ने नई स्टोरी लगाई है${textVal ? `: "${textVal}"` : ""}`,
+          time: new Date().toLocaleTimeString("hi-IN", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+          })
+        });
+      });
+      safeWrite(MSG_KEY, msgData);
+    }
+
+    chosenStoryDataUrl = "";
+    if (storyTextInput) storyTextInput.value = "";
+    syncStoriesToMessageStrip();
+    if (storyStatusNote) storyStatusNote.textContent = "स्टोरी लग गई है और मैसेज स्क्रीन पर भी लाइव है!";
+  });
+
+  storyViewerCloseBtn?.addEventListener("click", () => {
+    storyViewer?.classList.add("hidden");
+  });
+
+  syncStoriesToMessageStrip();
+  updatePlusLimitUI();
+})();
+
 
 
 
