@@ -292,3 +292,339 @@ body {
 .feedback-text.success {
   color: #15803d;
 }
+/* Home App Screen */
+.home-app-screen {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  background-color: var(--bg-black);
+  color: var(--card-white);
+  display: flex;
+  flex-direction: column;
+}
+
+.home-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background-color: rgba(11, 11, 11, 0.96);
+  border-bottom: 1px solid #262626;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-brand-750 {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--saffron);
+  line-height: 1;
+  text-shadow:
+    0 0 10px rgba(255, 106, 0, 0.9),
+    0 0 24px rgba(255, 106, 0, 0.55);
+}
+
+.corner-msg-btn {
+  background-color: var(--card-white);
+  color: var(--saffron);
+  border: 2px solid var(--saffron);
+  border-radius: 10px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 0 8px rgba(255, 106, 0, 0.65),
+    0 0 16px rgba(255, 106, 0, 0.35);
+}
+
+.corner-msg-btn svg {
+  filter: drop-shadow(0 0 4px rgba(255, 106, 0, 0.6));
+}
+
+.home-main {
+  flex: 1;
+  padding: 12px 12px 86px;
+}
+
+.story-social-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #222222;
+  margin-bottom: 14px;
+}
+
+.story-social-row::-webkit-scrollbar {
+  display: none;
+}
+
+.home-story-list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.story-bubble-btn {
+  background: none;
+  border: none;
+  color: var(--card-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 62px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.story-ring-glow {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: linear-gradient(135deg, var(--saffron), #ffffff);
+  box-shadow: 0 0 10px rgba(255, 106, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-circle-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--bg-black);
+  color: var(--saffron);
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.story-circle-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-name-txt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--card-white);
+  max-width: 62px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.social-apps-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-left: 2px;
+}
+
+.social-app-chip {
+  text-decoration: none;
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2px solid var(--saffron);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px rgba(255, 106, 0, 0.35);
+}
+
+.insta-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.feed-card {
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2px solid var(--saffron);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.feed-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.feed-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--bg-black);
+  color: var(--saffron);
+  border: 1.5px solid var(--saffron);
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.feed-user-handle {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink-black);
+}
+
+.feed-photo-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: #24303f;
+  overflow: hidden;
+}
+
+.feed-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.feed-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 6px;
+}
+
+.feed-action-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.feed-icon-btn {
+  background: none;
+  border: none;
+  color: var(--ink-black);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.feed-likes-line {
+  padding: 0 12px 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-black);
+}
+
+.feed-caption-line {
+  padding: 0 12px 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-black);
+}
+
+.feed-comments-box {
+  padding: 0 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.comment-item {
+  font-size: 12px;
+  background-color: #f4f4f5;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--ink-black);
+}
+
+.comment-form-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.comment-input {
+  flex: 1;
+  border: 1px solid #a1a1aa;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--ink-black);
+}
+
+.comment-send-btn {
+  background-color: var(--saffron);
+  color: var(--card-white);
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.glow-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background-color: var(--bg-black);
+  border-top: 2px solid var(--saffron);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 8px 10px;
+  z-index: 25;
+}
+
+.glow-nav-btn {
+  background-color: var(--card-white);
+  color: var(--saffron);
+  border: 2px solid var(--saffron);
+  border-radius: 12px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 0 8px rgba(255, 106, 0, 0.55),
+    0 0 14px rgba(255, 106, 0, 0.25);
+}
+
+.glow-nav-btn svg {
+  filter: drop-shadow(0 0 4px rgba(255, 106, 0, 0.65));
+}
+
+.glow-nav-btn.active {
+  background-color: var(--card-white);
+  color: var(--saffron);
+  box-shadow:
+    0 0 12px rgba(255, 106, 0, 0.9),
+    0 0 22px rgba(255, 106, 0, 0.55);
+}
+
