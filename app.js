@@ -2655,6 +2655,82 @@ googleLoginBtn?.addEventListener("click", () => {
     });
   });
 })();
+(() => {
+  function findGameZoneScreen() {
+    return (
+      document.getElementById("gameZoneScreen") ||
+      document.querySelector('[id*="gameZone" i], [id*="GameZone" i]')
+    );
+  }
+
+  function forceOpenGameZone() {
+    const gz = findGameZoneScreen();
+    if (!gz) return false;
+
+    document.querySelectorAll("body > div, body > section, body > main").forEach((el) => {
+      if (el !== gz && el.tagName !== "SCRIPT" && el.tagName !== "STYLE") {
+        el.classList.add("hidden");
+        el.style.display = "none";
+      }
+    });
+
+    gz.classList.remove("hidden");
+    gz.style.display = "flex";
+
+    const hub = document.getElementById("gzHubView") || gz.querySelector('[id*="Hub"]');
+    const stage = document.getElementById("gzStageView") || gz.querySelector('[id*="StageView"]');
+    if (hub) hub.classList.remove("hidden");
+    if (stage) stage.classList.add("hidden");
+
+    gz.querySelectorAll(".gz-nav-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.goto === "game");
+    });
+
+    window.scrollTo(0, 0);
+    return true;
+  }
+
+  function isGameTriggerElement(target) {
+    if (!target || !target.closest) return false;
+
+    const match = target.closest(
+      '#navGameBtn, [data-goto="game"], [data-target="game"], [data-tab="game"], [data-page="game"], [data-route="game"], [id*="gameBtn" i], [id*="GameBtn" i]'
+    );
+    if (match) return true;
+
+    // Fallback: if clicked on a bottom nav bar's 4th icon button (🏠, 🔍, ➕, 🎮, 👤)
+    const btn = target.closest("button, a, [role='button']");
+    if (btn && !btn.closest("#gameZoneScreen")) {
+      const text = (btn.textContent || "").trim();
+      if (text.includes("🎮")) return true;
+
+      const parentNav = btn.closest("nav, [class*='nav' i], [class*='bottom' i], [class*='tab' i]");
+      if (parentNav) {
+        const siblings = Array.from(parentNav.querySelectorAll("button, a, [role='button']"));
+        if (siblings.length === 5 && siblings.indexOf(btn) === 3) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (isGameTriggerElement(e.target)) {
+        const opened = forceOpenGameZone();
+        if (opened) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }
+    },
+    true
+  );
+})();
+
 
 
 
