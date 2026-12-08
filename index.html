@@ -156,6 +156,63 @@
       </button>
     </nav>
   </div>
+    <!-- MESSAGE / CHAT SCREEN -->
+  <div id="messageAppScreen" class="msg-app-screen hidden">
+    <header class="msg-top-bar">
+      <div class="msg-top-left">
+        <button id="msgBackHomeBtn" class="msg-back-btn" type="button" aria-label="Back to Home">←</button>
+        <div id="msgBrandHomeBtn" class="home-brand-750 msg-brand-btn" aria-label="750">750</div>
+      </div>
+      <div class="msg-top-title">मैसेज</div>
+    </header>
+
+    <main class="msg-main">
+      <!-- Top Circular Stories (Following / Connections) -->
+      <section class="msg-stories-strip" aria-label="Following Stories">
+        <div id="msgFollowingStories" class="msg-stories-row"></div>
+      </section>
+
+      <!-- Search + Connection Status + Follow/Unfollow -->
+      <section class="msg-search-section">
+        <input
+          id="msgSearchInput"
+          class="msg-search-input"
+          type="text"
+          placeholder="नाम या यूज़र सर्च करें..."
+        />
+        <div id="msgSearchResultBanner" class="msg-search-banner hidden"></div>
+      </section>
+
+      <!-- WhatsApp-style Chat List -->
+      <section id="msgChatListView" class="msg-chat-list"></section>
+
+      <!-- Active Chat Room View -->
+      <section id="msgChatRoomView" class="msg-chat-room hidden">
+        <div class="chat-room-header">
+          <button id="chatRoomBackBtn" class="chat-mini-btn" type="button">← लिस्ट</button>
+          <div class="chat-peer-info">
+            <div id="chatPeerName" class="chat-peer-name">नाम</div>
+            <div id="chatPeerStatus" class="chat-peer-status">ऑनलाइन / आखिरी बार</div>
+          </div>
+          <button id="chatBlockToggleBtn" class="chat-block-btn" type="button">ब्लॉक</button>
+        </div>
+
+        <div id="chatMessagesBox" class="chat-messages-box"></div>
+
+        <form id="chatSendForm" class="chat-send-form">
+          <input
+            id="chatMessageInput"
+            class="chat-message-input"
+            type="text"
+            maxlength="500"
+            placeholder="मैसेज या लिंक लिखें..."
+          />
+          <button class="chat-send-btn" type="submit">भेजें</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
 
 
   <script src="./app.js"></script>
