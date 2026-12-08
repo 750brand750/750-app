@@ -1002,5 +1002,220 @@ body {
   font-weight: 900;
   cursor: pointer;
 }
+/* Search Screen */
+.search-app-screen {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  background-color: var(--bg-black);
+  color: var(--card-white);
+  display: flex;
+  flex-direction: column;
+}
+
+.search-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(11, 11, 11, 0.96);
+  border-bottom: 2px solid var(--saffron);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-top-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--card-white);
+}
+
+.search-main {
+  flex: 1;
+  padding: 12px 12px 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.search-box-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2.5px solid var(--saffron);
+  border-radius: 14px;
+  padding: 4px 12px;
+  box-shadow: 0 0 10px rgba(255, 106, 0, 0.35);
+}
+
+.search-box-icon {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.explore-search-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink-black);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 2px;
+}
+
+.search-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.search-tab-btn {
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2px solid var(--saffron);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.search-tab-btn.active {
+  background-color: var(--saffron);
+  color: var(--card-white);
+}
+
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-section-heading {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--card-white);
+}
+
+.search-people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-person-card {
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2px solid var(--saffron);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.search-person-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.search-person-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink-black);
+}
+
+.search-person-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.search-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.search-photo-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--saffron);
+  background-color: #18181b;
+  cursor: pointer;
+  padding: 0;
+}
+
+.search-photo-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.search-preview-card {
+  background-color: var(--card-white);
+  color: var(--ink-black);
+  border: 2px solid var(--saffron);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-preview-title {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.search-preview-card img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.search-preview-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-black);
+}
+
+.search-preview-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.search-empty-note {
+  font-size: 12px;
+  color: #d4d4d8;
+  padding: 6px 2px;
+}
+
 
 
