@@ -734,5 +734,325 @@ googleLoginBtn?.addEventListener("click", () => {
     renderChatList(searchInput ? searchInput.value : "");
   });
 })();
+(() => {
+  const MSG_KEY = "p750_messages_state_v1";
+  const FEED_KEY = "p750_home_feed_v2";
+  const SHARE_KEY = "p750_shared_photo_for_chat";
+
+  const homeScr = document.getElementById("homeAppScreen");
+  const msgScr = document.getElementById("messageAppScreen");
+  const searchScr = document.getElementById("searchAppScreen");
+  const navSearchBtn = document.getElementById("navSearchBtn");
+  const searchBackHomeBtn = document.getElementById("searchBackHomeBtn");
+  const searchBrandHomeBtn = document.getElementById("searchBrandHomeBtn");
+  const exploreInput = document.getElementById("exploreSearchInput");
+  const peopleListEl = document.getElementById("searchPeopleList");
+  const photosGridEl = document.getElementById("searchPhotosGrid");
+  const peopleSecEl = document.getElementById("searchPeopleSection");
+  const photosSecEl = document.getElementById("searchPhotosSection");
+  const previewBoxEl = document.getElementById("searchPhotoPreviewBox");
+  const previewTitleEl = document.getElementById("searchPreviewTitle");
+  const previewImgEl = document.getElementById("searchPreviewImg");
+  const previewMetaEl = document.getElementById("searchPreviewMeta");
+  const closePreviewBtn = document.getElementById("searchClosePreviewBtn");
+  const previewLikeBtn = document.getElementById("searchPreviewLikeBtn");
+  const previewShareBtn = document.getElementById("searchPreviewShareChatBtn");
+
+  if (!searchScr) return;
+
+  let activeFilter = "all";
+  let selectedPhotoId = null;
+
+  function safeParse(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeSave(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function makeFallbackThumb(topText, subText, bg) {
+    const c = document.createElement("canvas");
+    c.width = 360;
+    c.height = 360;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 360, 360);
+    ctx.fillStyle = "#ff6a00";
+    ctx.font = "bold 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(topText, 180, 155);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillText(subText, 180, 205);
+    return c.toDataURL("image/jpeg", 0.82);
+  }
+
+  function getPeopleData() {
+    const msgData = safeParse(MSG_KEY, null);
+    if (msgData && Array.isArray(msgData.contacts) && msgData.contacts.length) {
+      return msgData.contacts;
+    }
+    return [
+      { id: "u_neha", name: "neha", inContacts: true, following: true, online: true, lastSeen: "अभी ऑनलाइन" },
+      { id: "u_aman", name: "aman", inContacts: true, following: false, online: false, lastSeen: "आज 08:45 AM पर आए थे" }
+    ];
+  }
+
+  function getPhotosData() {
+    const feedData = safeParse(FEED_KEY, null);
+    const basePosts =
+      feedData && Array.isArray(feedData.posts) && feedData.posts.length
+        ? feedData.posts
+        : [
+            {
+              id: "post_neha_1",
+              handle: "neha",
+              img: makeFallbackThumb("750", "सुबह की चाय ☕", "#24303f"),
+              caption: "सुबह की चाय ☕",
+              likes: 1,
+              liked: false
+            }
+          ];
+
+    const extraExplore = [
+      {
+        id: "exp_750_chai",
+        handle: "750",
+        img: makeFallbackThumb("750", "Tea Time", "#18181b"),
+        caption: "750 Tea Time",
+        likes: 4,
+        liked: false
+      },
+      {
+        id: "exp_750_card",
+        handle: "750",
+        img: makeFallbackThumb("750", "Brand Card", "#3b1d08"),
+        caption: "750 Brand Card",
+        likes: 7,
+        liked: false
+      }
+    ];
+
+    return [...basePosts, ...extraExplore];
+  }
+
+  function escapeText(v) {
+    return String(v || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function toggleFollowFromSearch(personId) {
+    const msgData = safeParse(MSG_KEY, null);
+    if (!msgData || !Array.isArray(msgData.contacts)) return;
+    const person = msgData.contacts.find((c) => c.id === personId);
+    if (!person) return;
+    person.following = !person.following;
+    person.messages = Array.isArray(person.messages) ? person.messages : [];
+    person.messages.push({
+      from: "system",
+      text: person.following ? `आपने ${person.name} को फ़ॉलो किया।` : `आपने ${person.name} को अनफ़ॉलो किया।`,
+      time: new Date().toLocaleTimeString("hi-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true })
+    });
+    safeSave(MSG_KEY, msgData);
+    renderSearchResults();
+  }
+
+  function openPhotoPreview(photo) {
+    if (!photo || !previewBoxEl) return;
+    selectedPhotoId = photo.id;
+    previewBoxEl.classList.remove("hidden");
+    if (previewTitleEl) previewTitleEl.textContent = `${photo.handle} की फ़ोटो`;
+    if (previewImgEl) previewImgEl.src = photo.img;
+    if (previewMetaEl) {
+      previewMetaEl.textContent = `अपलोडर: ${photo.handle} • ${photo.caption || ""} • ${photo.likes || 0} लाइक`;
+    }
+    if (previewLikeBtn) {
+      previewLikeBtn.textContent = photo.liked ? "लाइक किया गया" : "लाइक";
+    }
+  }
+
+  function renderSearchResults() {
+    const query = (exploreInput ? exploreInput.value : "").trim().toLowerCase();
+    const people = getPeopleData().filter((p) => !query || String(p.name || "").toLowerCase().includes(query));
+    const photos = getPhotosData().filter((ph) => {
+      if (!query) return true;
+      const cap = String(ph.caption || "").toLowerCase();
+      const usr = String(ph.handle || "").toLowerCase();
+      return cap.includes(query) || usr.includes(query);
+    });
+
+    if (peopleSecEl) {
+      peopleSecEl.style.display = activeFilter === "photos" ? "none" : "flex";
+    }
+    if (photosSecEl) {
+      photosSecEl.style.display = activeFilter === "people" ? "none" : "flex";
+    }
+
+    if (peopleListEl) {
+      if (!people.length) {
+        peopleListEl.innerHTML = `<div class="search-empty-note">कोई यूज़र नहीं मिला।</div>`;
+      } else {
+        peopleListEl.innerHTML = people
+          .map((p) => {
+            const initial = String(p.name || "U").charAt(0).toUpperCase();
+            const connText = p.inContacts ? "कनेक्शन में है" : "कनेक्शन में नहीं";
+            const statusText = p.online ? " • Online" : "";
+            return `
+              <div class="search-person-card">
+                <div class="search-person-left">
+                  <div class="chat-avatar">${escapeText(initial)}</div>
+                  <div>
+                    <div class="search-person-name">${escapeText(p.name)}</div>
+                    <div class="search-person-sub">${escapeText(connText + statusText)}</div>
+                  </div>
+                </div>
+                <button
+                  class="follow-action-btn search-follow-btn ${p.following ? "following" : ""}"
+                  data-id="${escapeText(p.id)}"
+                  type="button"
+                >
+                  ${p.following ? "Following" : "Follow"}
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+
+        peopleListEl.querySelectorAll(".search-follow-btn").forEach((btn) => {
+          btn.addEventListener("click", () => toggleFollowFromSearch(btn.dataset.id));
+        });
+      }
+    }
+
+    if (photosGridEl) {
+      if (!photos.length) {
+        photosGridEl.innerHTML = `<div class="search-empty-note">कोई फ़ोटो नहीं मिली।</div>`;
+      } else {
+        photosGridEl.innerHTML = photos
+          .map(
+            (ph) => `
+            <button class="search-photo-tile" data-id="${escapeText(ph.id)}" type="button" aria-label="${escapeText(ph.caption || "Photo")}">
+              <img src="${ph.img}" alt="${escapeText(ph.caption || "Photo")}" />
+            </button>
+          `
+          )
+          .join("");
+
+        photosGridEl.querySelectorAll(".search-photo-tile").forEach((tile) => {
+          tile.addEventListener("click", () => {
+            const chosen = photos.find((item) => item.id === tile.dataset.id);
+            openPhotoPreview(chosen);
+          });
+        });
+      }
+    }
+  }
+
+  function showSearchView() {
+    if (homeScr) {
+      homeScr.classList.add("hidden");
+      homeScr.style.display = "none";
+    }
+    if (msgScr) {
+      msgScr.classList.add("hidden");
+      msgScr.style.display = "none";
+    }
+    searchScr.classList.remove("hidden");
+    searchScr.style.display = "flex";
+    renderSearchResults();
+    if (exploreInput) {
+      setTimeout(() => exploreInput.focus(), 60);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function hideSearchToHome() {
+    searchScr.classList.add("hidden");
+    searchScr.style.display = "none";
+    if (homeScr) {
+      homeScr.classList.remove("hidden");
+      homeScr.style.display = "flex";
+    }
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("#navSearchBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll(".glow-nav-btn").forEach((b) => b.classList.remove("active"));
+        navSearchBtn?.classList.add("active");
+        showSearchView();
+      } else if (e.target.closest("#searchBackHomeBtn, #searchBrandHomeBtn")) {
+        e.preventDefault();
+        e.stopPropagation();
+        hideSearchToHome();
+      }
+    },
+    true
+  );
+
+  exploreInput?.addEventListener("input", renderSearchResults);
+
+  document.querySelectorAll(".search-tab-btn").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      activeFilter = tab.dataset.filter || "all";
+      document.querySelectorAll(".search-tab-btn").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      renderSearchResults();
+    });
+  });
+
+  closePreviewBtn?.addEventListener("click", () => {
+    previewBoxEl?.classList.add("hidden");
+    selectedPhotoId = null;
+  });
+
+  previewLikeBtn?.addEventListener("click", () => {
+    if (!selectedPhotoId) return;
+    const feedData = safeParse(FEED_KEY, null);
+    if (feedData && Array.isArray(feedData.posts)) {
+      const target = feedData.posts.find((p) => p.id === selectedPhotoId);
+      if (target) {
+        target.liked = !target.liked;
+        target.likes = target.liked ? (target.likes || 0) + 1 : Math.max(0, (target.likes || 1) - 1);
+        safeSave(FEED_KEY, feedData);
+        openPhotoPreview(target);
+      }
+    }
+  });
+
+  previewShareBtn?.addEventListener("click", () => {
+    if (!selectedPhotoId) return;
+    const allPhotos = getPhotosData();
+    const target = allPhotos.find((p) => p.id === selectedPhotoId);
+    if (!target) return;
+    safeSave(SHARE_KEY, {
+      img: target.img,
+      uploader: target.handle || "750",
+      caption: target.caption || ""
+    });
+    searchScr.classList.add("hidden");
+    searchScr.style.display = "none";
+    if (msgScr) {
+      msgScr.classList.remove("hidden");
+      msgScr.style.display = "flex";
+    }
+  });
+})();
+
 
 
