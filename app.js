@@ -2730,6 +2730,574 @@ googleLoginBtn?.addEventListener("click", () => {
     true
   );
 })();
+(() => {
+  const gzScreen = document.getElementById("gameZoneScreen");
+  const carromCanvas = document.getElementById("gzCarromCanvas");
+  if (!gzScreen || !carromCanvas) return;
+
+  const carromCtx = carromCanvas.getContext("2d");
+  const strikerRange = document.getElementById("gzStrikerPosRange");
+  const modeBotBtn = document.getElementById("gzCarromModeBot");
+  const modeFriendBtn = document.getElementById("gzCarromModeFriend");
+  const stageHud = document.getElementById("gzStageHud");
+  const resultOverlay = document.getElementById("gzResultOverlay");
+  const resultTitle = document.getElementById("gzResultTitle");
+  const resultDetail = document.getElementById("gzResultDetail");
+  const restartBtn = document.getElementById("gzRestartBtn");
+  const activeGameTitle = document.getElementById("gzActiveGameTitle");
+
+  const CARROM_WINS_KEY = "p750_carrom_wins_v1";
+
+  let cState = null;
+  let cRaf = null;
+  let cBotTimeout = null;
+  let cSoundOn = true;
+
+  function beepCarrom(freq = 440, dur = 0.09, type = "sine", vol = 0.08) {
+    if (!cSoundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!beepCarrom.ctx) beepCarrom.ctx = new AC();
+      if (beepCarrom.ctx.state === "suspended") beepCarrom.ctx.resume();
+      const osc = beepCarrom.ctx.createOscillator();
+      const g = beepCarrom.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, beepCarrom.ctx.currentTime);
+      g.gain.setValueAtTime(vol, beepCarrom.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, beepCarrom.ctx.currentTime + dur);
+      osc.connect(g);
+      g.connect(beepCarrom.ctx.destination);
+      osc.start();
+      osc.stop(beepCarrom.ctx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function clearCarromTimers() {
+    if (cRaf) {
+      cancelAnimationFrame(cRaf);
+      cRaf = null;
+    }
+    if (cBotTimeout) {
+      clearTimeout(cBotTimeout);
+      cBotTimeout = null;
+    }
+  }
+
+  function placeStrikerOnOwnLine() {
+    if (!cState || cState.phase !== "aim") return;
+    const pct = Number(strikerRange ? strikerRange.value : 50);
+    const ratio = Math.max(0, Math.min(1, (pct - 15) / 70));
+    const minX = 62;
+    const maxX = cState.w - 62;
+
+    cState.striker.x = minX + ratio * (maxX - minX);
+    cState.striker.y = cState.turn === "p1" ? cState.h - 56 : 56;
+    cState.striker.vx = 0;
+    cState.striker.vy = 0;
+
+    // Prevent overlapping existing coins on placement
+    for (let step = 0; step < 8; step++) {
+      let overlap = false;
+      for (const coin of cState.coins) {
+        if (coin.pocketed) continue;
+        const d = Math.hypot(cState.striker.x - coin.x, cState.striker.y - coin.y);
+        if (d < cState.striker.r + coin.r + 2) {
+          overlap = true;
+          cState.striker.x = cState.striker.x < cState.w / 2 ? Math.max(minX, cState.striker.x - 10) : Math.min(maxX, cState.striker.x + 10);
+        }
+      }
+      if (!overlap) break;
+    }
+  }
+
+  function renderCarromHud() {
+    if (!stageHud || !cState) return;
+    const isBot = cState.mode === "bot";
+    const p2Name = isBot ? "कंप्यूटर (काली)" : "दोस्त (काली)";
+    const activeLabel = cState.turn === "p1" ? "आपकी बारी (सफ़ेद ⚪)" : `${p2Name} की बारी (⚫)`;
+    const queenStatus = cState.queenPendingCover
+      ? ` • रानी कवर: ${cState.queenOwner === "p1" ? "आप" : p2Name}`
+      : "";
+
+    stageHud.innerHTML = `
+      <span>⚪ आप: ${cState.p1Score}</span>
+      <span>⚫ ${isBot ? "कंप्यूटर" : "दोस्त"}: ${cState.p2Score}</span>
+      <span>${activeLabel}${queenStatus}</span>
+    `;
+  }
+
+  function finishCarromTurn() {
+    if (!cState) return;
+
+    const pock = cState.turnPocketed;
+    const p2Name = cState.mode === "bot" ? "कंप्यूटर" : "दोस्त";
+    const strikerIn = pock.includes("striker");
+    const queenIn = pock.includes("queen");
+    const ownCoinIn = pock.includes(cState.turn);
+
+    // Return queen if striker fouled or not covered
+    if (cState.queenPendingCover && cState.queenOwner === cState.turn) {
+      if (strikerIn || !ownCoinIn) {
+        const q = cState.coins.find((x) => x.id === "queen");
+        if (q) {
+          q.pocketed = false;
+          q.x = cState.w / 2;
+          q.y = cState.h / 2;
+          q.vx = 0;
+          q.vy = 0;
+        }
+        cState.queenPendingCover = false;
+        cState.queenOwner = null;
+      } else {
+        cState.queenPendingCover = false;
+      }
+    }
+
+    if (queenIn && !strikerIn) {
+      cState.queenOwner = cState.turn;
+      cState.queenPendingCover = true;
+      if (cState.turn === "p1") cState.p1Score += 20;
+      else cState.p2Score += 20;
+    }
+
+    if (strikerIn) {
+      beepCarrom(170, 0.16, "sawtooth", 0.08);
+    }
+
+    const whiteLeft = cState.coins.filter((x) => !x.pocketed && x.type === "p1").length;
+    const blackLeft = cState.coins.filter((x) => !x.pocketed && x.type === "p2").length;
+
+    if (whiteLeft === 0) {
+      const wins = Number(localStorage.getItem(CARROM_WINS_KEY) || 0) + 1;
+      localStorage.setItem(CARROM_WINS_KEY, String(wins));
+      beepCarrom(780, 0.28, "triangle", 0.11);
+      if (resultTitle) resultTitle.textContent = "आप जीत गए! 🏆";
+      if (resultDetail) resultDetail.textContent = `सफ़ेद (⚪) गोटी समाप्त • कुल जीत: ${wins} • स्कोर: ${cState.p1Score}`;
+      resultOverlay?.classList.remove("hidden");
+      clearCarromTimers();
+      return;
+    }
+
+    if (blackLeft === 0) {
+      beepCarrom(200, 0.25, "sawtooth", 0.1);
+      if (resultTitle) resultTitle.textContent = `${p2Name} जीत गया!`;
+      if (resultDetail) resultDetail.textContent = `काली (⚫) गोटी समाप्त • आपका स्कोर: ${cState.p1Score} • ${p2Name}: ${cState.p2Score}`;
+      resultOverlay?.classList.remove("hidden");
+      clearCarromTimers();
+      return;
+    }
+
+    const keepTurn = ownCoinIn && !strikerIn;
+    if (!keepTurn) {
+      cState.turn = cState.turn === "p1" ? "p2" : "p1";
+    }
+
+    cState.turnPocketed = [];
+    cState.phase = "aim";
+    placeStrikerOnOwnLine();
+    renderCarromHud();
+
+    if (cState.mode === "bot" && cState.turn === "p2") {
+      scheduleBotShot();
+    }
+  }
+
+  function scheduleBotShot() {
+    if (cBotTimeout) clearTimeout(cBotTimeout);
+    cBotTimeout = setTimeout(() => {
+      if (!cState || cState.phase !== "aim" || cState.turn !== "p2") return;
+
+      // Pick best target coin (black coin or queen if pending)
+      const candidates = cState.queenPendingCover && cState.queenOwner === "p2"
+        ? cState.coins.filter((x) => !x.pocketed && (x.type === "p2" || x.id === "queen"))
+        : cState.coins.filter((x) => !x.pocketed && x.type === "p2");
+
+      const target = candidates[0] || cState.coins.find((x) => !x.pocketed);
+      if (!target) return;
+
+      // Choose nearest pocket to target
+      let bestPocket = cState.pockets[0];
+      let bestDist = Infinity;
+      for (const pk of cState.pockets) {
+        const d = Math.hypot(pk.x - target.x, pk.y - target.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestPocket = pk;
+        }
+      }
+
+      // Aim behind coin toward pocket
+      const vxAim = target.x - bestPocket.x;
+      const vyAim = target.y - bestPocket.y;
+      const len = Math.hypot(vxAim, vyAim) || 1;
+      const aimX = target.x + (vxAim / len) * 16;
+      const aimY = target.y + (vyAim / len) * 16;
+
+      // Position striker along top line
+      cState.striker.y = 56;
+      cState.striker.x = Math.max(62, Math.min(cState.w - 62, aimX - ((aimX - target.x) * 0.25)));
+
+      const dx = target.x - cState.striker.x;
+      const dy = target.y - cState.striker.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const power = Math.min(11.5, Math.max(7.2, dist / 22));
+
+      cState.striker.vx = (dx / dist) * power;
+      cState.striker.vy = (dy / dist) * power;
+      cState.phase = "moving";
+      beepCarrom(350, 0.08, "sine", 0.07);
+    }, 650);
+  }
+
+  function stepCarromBoard() {
+    if (!cState) return;
+    const w = cState.w;
+    const h = cState.h;
+
+    if (cState.phase === "moving") {
+      const movers = [cState.striker, ...cState.coins.filter((x) => !x.pocketed)];
+      let movingAny = false;
+
+      for (const p of movers) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.982;
+        p.vy *= 0.982;
+
+        if (Math.hypot(p.vx, p.vy) < 0.09) {
+          p.vx = 0;
+          p.vy = 0;
+        } else {
+          movingAny = true;
+        }
+
+        if (p.x - p.r < 12) {
+          p.x = 12 + p.r;
+          p.vx = Math.abs(p.vx) * 0.84;
+        } else if (p.x + p.r > w - 12) {
+          p.x = w - 12 - p.r;
+          p.vx = -Math.abs(p.vx) * 0.84;
+        }
+
+        if (p.y - p.r < 12) {
+          p.y = 12 + p.r;
+          p.vy = Math.abs(p.vy) * 0.84;
+        } else if (p.y + p.r > h - 12) {
+          p.y = h - 12 - p.r;
+          p.vy = -Math.abs(p.vy) * 0.84;
+        }
+
+        for (const pk of cState.pockets) {
+          if (Math.hypot(p.x - pk.x, p.y - pk.y) < pk.r + 1.5) {
+            beepCarrom(760, 0.11, "sine", 0.09);
+            if (p === cState.striker) {
+              p.vx = 0;
+              p.vy = 0;
+              p.x = w / 2;
+              p.y = cState.turn === "p1" ? h - 56 : 56;
+              cState.turnPocketed.push("striker");
+            } else {
+              p.pocketed = true;
+              p.vx = 0;
+              p.vy = 0;
+              cState.turnPocketed.push(p.type);
+              if (cState.turn === "p1") cState.p1Score += 10;
+              else cState.p2Score += 10;
+              renderCarromHud();
+            }
+            break;
+          }
+        }
+      }
+
+      for (let i = 0; i < movers.length; i++) {
+        for (let j = i + 1; j < movers.length; j++) {
+          const a = movers[i];
+          const b = movers[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r;
+          if (dist > 0 && dist < minDist) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const push = (minDist - dist) * 0.5;
+            a.x -= nx * push;
+            a.y -= ny * push;
+            b.x += nx * push;
+            b.y += ny * push;
+
+            const dvx = b.vx - a.vx;
+            const dvy = b.vy - a.vy;
+            const rel = dvx * nx + dvy * ny;
+            if (rel < 0) {
+              const imp = -rel * 0.92;
+              a.vx -= imp * nx;
+              a.vy -= imp * ny;
+              b.vx += imp * nx;
+              b.vy += imp * ny;
+            }
+          }
+        }
+      }
+
+      if (!movingAny) {
+        finishCarromTurn();
+      }
+    }
+
+    drawCarromBoard();
+    cRaf = requestAnimationFrame(stepCarromBoard);
+  }
+
+  function drawCarromBoard() {
+    if (!cState) return;
+    const w = cState.w;
+    const h = cState.h;
+
+    carromCtx.fillStyle = "#fde68a";
+    carromCtx.fillRect(0, 0, w, h);
+
+    // Outer border
+    carromCtx.strokeStyle = "#7c2d12";
+    carromCtx.lineWidth = 4;
+    carromCtx.strokeRect(12, 12, w - 24, h - 24);
+
+    // Baseline guides (Player bottom line & Top line)
+    carromCtx.strokeStyle = "#ea580c";
+    carromCtx.lineWidth = 1.5;
+    carromCtx.beginPath();
+    carromCtx.moveTo(56, h - 56);
+    carromCtx.lineTo(w - 56, h - 56);
+    carromCtx.moveTo(56, 56);
+    carromCtx.lineTo(w - 56, 56);
+    carromCtx.stroke();
+
+    // Center design
+    carromCtx.strokeStyle = "#92400e";
+    carromCtx.lineWidth = 2.5;
+    carromCtx.beginPath();
+    carromCtx.arc(w / 2, h / 2, 46, 0, Math.PI * 2);
+    carromCtx.stroke();
+
+    // Pockets
+    for (const pk of cState.pockets) {
+      carromCtx.fillStyle = "#18181b";
+      carromCtx.beginPath();
+      carromCtx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2);
+      carromCtx.fill();
+    }
+
+    // Coins (⚪ White = Player 1, ⚫ Black = Player 2 / Bot, 🔴 Red = Queen)
+    for (const coin of cState.coins) {
+      if (coin.pocketed) continue;
+      carromCtx.fillStyle = coin.type === "queen" ? "#dc2626" : coin.type === "p1" ? "#ffffff" : "#18181b";
+      carromCtx.beginPath();
+      carromCtx.arc(coin.x, coin.y, coin.r, 0, Math.PI * 2);
+      carromCtx.fill();
+      carromCtx.strokeStyle = coin.type === "p2" ? "#ff7b00" : "#0b0b0b";
+      carromCtx.lineWidth = 1.8;
+      carromCtx.stroke();
+    }
+
+    // Striker
+    const st = cState.striker;
+    carromCtx.fillStyle = "#ff6a00";
+    carromCtx.beginPath();
+    carromCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    carromCtx.fill();
+    carromCtx.strokeStyle = "#ffffff";
+    carromCtx.lineWidth = 2;
+    carromCtx.stroke();
+
+    // Aim arrow when dragging
+    if (cState.dragging && cState.dragStart && cState.dragCur) {
+      const pullX = cState.dragStart.x - cState.dragCur.x;
+      const pullY = cState.dragStart.y - cState.dragCur.y;
+      carromCtx.strokeStyle = "#0b0b0b";
+      carromCtx.lineWidth = 2.5;
+      carromCtx.beginPath();
+      carromCtx.moveTo(st.x, st.y);
+      carromCtx.lineTo(st.x + pullX * 1.35, st.y + pullY * 1.35);
+      carromCtx.stroke();
+    }
+  }
+
+  function startNewCarrom(modeChoice) {
+    clearCarromTimers();
+    resultOverlay?.classList.add("hidden");
+    if (activeGameTitle) activeGameTitle.textContent = "🎯 कैरम";
+
+    const mode = modeChoice || (cState ? cState.mode : "bot");
+    modeBotBtn?.classList.toggle("active", mode === "bot");
+    modeFriendBtn?.classList.toggle("active", mode === "friend");
+
+    const w = carromCanvas.width;
+    const h = carromCanvas.height;
+    const pockets = [
+      { x: 24, y: 24, r: 16 },
+      { x: w - 24, y: 24, r: 16 },
+      { x: 24, y: h - 24, r: 16 },
+      { x: w - 24, y: h - 24, r: 16 }
+    ];
+
+    const coins = [
+      { id: "queen", type: "queen", x: w / 2, y: h / 2, vx: 0, vy: 0, r: 9, pocketed: false }
+    ];
+
+    // 6 inner coins (3 White p1, 3 Black p2)
+    for (let i = 0; i < 6; i++) {
+      const ang = (i * Math.PI) / 3;
+      coins.push({
+        id: `in_${i}`,
+        type: i % 2 === 0 ? "p1" : "p2",
+        x: w / 2 + Math.cos(ang) * 20,
+        y: h / 2 + Math.sin(ang) * 20,
+        vx: 0,
+        vy: 0,
+        r: 9,
+        pocketed: false
+      });
+    }
+
+    // 8 outer coins (4 White p1, 4 Black p2)
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI) / 4;
+      coins.push({
+        id: `out_${i}`,
+        type: i % 2 === 0 ? "p1" : "p2",
+        x: w / 2 + Math.cos(ang) * 38,
+        y: h / 2 + Math.sin(ang) * 38,
+        vx: 0,
+        vy: 0,
+        r: 9,
+        pocketed: false
+      });
+    }
+
+    cState = {
+      w,
+      h,
+      mode,
+      pockets,
+      coins,
+      striker: { x: w / 2, y: h - 56, vx: 0, vy: 0, r: 13 },
+      turn: "p1",
+      phase: "aim",
+      queenOwner: null,
+      queenPendingCover: false,
+      p1Score: 0,
+      p2Score: 0,
+      turnPocketed: [],
+      dragging: false,
+      dragStart: null,
+      dragCur: null
+    };
+
+    if (strikerRange) strikerRange.value = "50";
+    placeStrikerOnOwnLine();
+    renderCarromHud();
+    drawCarromBoard();
+    cRaf = requestAnimationFrame(stepCarromBoard);
+  }
+
+  function pointerXY(ev) {
+    const rect = carromCanvas.getBoundingClientRect();
+    const cx = ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX;
+    const cy = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY;
+    return {
+      x: ((cx - rect.left) / rect.width) * carromCanvas.width,
+      y: ((cy - rect.top) / rect.height) * carromCanvas.height
+    };
+  }
+
+  carromCanvas.addEventListener("pointerdown", (ev) => {
+    if (!cState || cState.phase !== "aim") return;
+    if (cState.mode === "bot" && cState.turn !== "p1") return;
+    cState.dragging = true;
+    cState.dragStart = pointerXY(ev);
+    cState.dragCur = { ...cState.dragStart };
+  });
+
+  carromCanvas.addEventListener("pointermove", (ev) => {
+    if (!cState || !cState.dragging) return;
+    cState.dragCur = pointerXY(ev);
+  });
+
+  window.addEventListener("pointerup", () => {
+    if (!cState || !cState.dragging) return;
+    cState.dragging = false;
+    if (cState.dragStart && cState.dragCur) {
+      const dx = cState.dragStart.x - cState.dragCur.x;
+      const dy = cState.dragStart.y - cState.dragCur.y;
+      const power = Math.min(12.5, Math.hypot(dx, dy) / 7);
+      if (power > 1.3) {
+        const ang = Math.atan2(dy, dx);
+        cState.striker.vx = Math.cos(ang) * power;
+        cState.striker.vy = Math.sin(ang) * power;
+        cState.phase = "moving";
+        beepCarrom(360, 0.08, "sine", 0.07);
+      }
+    }
+    cState.dragStart = null;
+    cState.dragCur = null;
+  });
+
+  strikerRange?.addEventListener("input", placeStrikerOnOwnLine);
+  modeBotBtn?.addEventListener("click", () => startNewCarrom("bot"));
+  modeFriendBtn?.addEventListener("click", () => startNewCarrom("friend"));
+
+  document.getElementById("gzSoundToggleBtn")?.addEventListener("click", () => {
+    cSoundOn = !cSoundOn;
+  });
+
+  document.querySelectorAll('[data-launch-game="carrom"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTimeout(() => startNewCarrom(cState ? cState.mode : "bot"), 30);
+    });
+  });
+
+  restartBtn?.addEventListener("click", () => {
+    if (document.getElementById("gzCarromBox") && !document.getElementById("gzCarromBox").classList.contains("hidden")) {
+      setTimeout(() => startNewCarrom(cState ? cState.mode : "bot"), 40);
+    }
+  });
+
+  // Also ensure Home screen game icon opens Game Zone cleanly
+  document.addEventListener(
+    "click",
+    (e) => {
+      const trigger = e.target.closest(
+        '#navGameBtn, [data-goto="game"], [data-target="game"], [data-tab="game"], [aria-label*="game" i], [aria-label*="गेम" i]'
+      );
+      const iconBtn = !trigger ? e.target.closest("button, a, div") : null;
+      const isGameEmoji =
+        iconBtn &&
+        !iconBtn.closest("#gameZoneScreen") &&
+        iconBtn.children.length <= 2 &&
+        (iconBtn.textContent || "").includes("🎮");
+
+      if ((trigger && !trigger.closest("#gameZoneScreen")) || isGameEmoji) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        document.querySelectorAll("body > div, body > section, body > main").forEach((el) => {
+          if (el !== gzScreen && el.tagName !== "SCRIPT" && el.tagName !== "STYLE") {
+            el.classList.add("hidden");
+            el.style.display = "none";
+          }
+        });
+        gzScreen.classList.remove("hidden");
+        gzScreen.style.display = "flex";
+        document.getElementById("gzHubView")?.classList.remove("hidden");
+        document.getElementById("gzStageView")?.classList.add("hidden");
+        window.scrollTo(0, 0);
+      }
+    },
+    true
+  );
+})();
+
 
 
 
